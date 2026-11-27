@@ -18,6 +18,7 @@ Postgres on Neon. Schema source of truth: `web/lib/db/schema.ts`. Migrations liv
 
 - Foreign keys everywhere a row belongs to another. Family-owned data cascades when the family goes; recipes survive their family (`owner_family_id` is set to null).
 - Unique: `(family_id, week_start)` on plans; `(plan_id, ingredient_id, unit)` on generated shopping lines (two partial indexes, because `unit` can be null); invite code, guest token, token hash, ingredient name.
+- `recipes.slug` is the readable address (unique, null for saved links); `recipe_slug_history` keeps the addresses a recipe used to have so old links redirect and nobody else can take them. `npm run backfill-slugs` (in `db/`) gives every public recipe without a slug one: it runs once after the migration and is safe to repeat. New recipes get their slug in `insertRecipe`.
 - `recipes.private` marks a saved link (title, link, note in `instructions[0]`, no ingredients): visible only to `owner_family_id`. The shared cache holds all recipes, so every reader filters private ones per family (`loadRecipeCards`) or excludes them (duplicate check, API search, reports, rewards).
 - A recipe is visible when `archived_at` and `hidden_at` are both null; every library query filters on both.
 - CHECK constraints: `week_start_day` 0 to 6, plan `extra_people` 0 to 10, entry `meals` 1 to 20, recipe `servings` 1 to 100, rating `value` in (-1, 1).

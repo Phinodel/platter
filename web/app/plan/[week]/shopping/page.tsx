@@ -1,3 +1,4 @@
+import { recipeHref } from "@/lib/domain/slug";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getFamily, getMembers, getPantry, getPlan, getPlanEntries, getShoppingItems, loadRecipeCards, loadSubstitutes, type RecipeCard } from "@/lib/server/queries";
@@ -6,7 +7,7 @@ import { requireViewer } from "@/lib/server/session";
 import { AccountPrompt } from "@/components/AccountPrompt";
 import { aggregateShopping } from "@/lib/domain/shopping";
 import { isIsoDay, weekLabel, weekStartFor } from "@/lib/domain/dates";
-import { shoppingInputs } from "@/lib/domain/shopping";
+import { groupByPerson, shoppingInputs } from "@/lib/domain/shopping";
 import { INGREDIENT_CATEGORIES } from "@/lib/domain/lists";
 import { ShoppingList, type ManualRow, type ShopRow } from "@/components/ShoppingList";
 import { btnPrimary, card } from "@/components/ui";
@@ -49,7 +50,7 @@ export default async function ShoppingPage({ params }: { params: Promise<{ week:
   const absent = plan.absentMemberIds;
   const eating = eatingPeople(members, absent);
   const cardMap = new Map<string, RecipeCard>(cards.map((c) => [c.id, c]));
-  const { inputs, unresolved } = shoppingInputs(entries, cardMap, eating, plan.extraPeople, subs);
+  const { inputs, unresolvedByRecipe } = shoppingInputs(entries, cardMap, eating, plan.extraPeople, subs);
   const lines = aggregateShopping(inputs);
   const pantrySet = new Set(pantry.map((p) => p.ingredientId));
   const checked = new Set(items.filter((i) => !i.isManual && i.checked).map((i) => `${i.ingredientId}|${i.unit ?? ""}`));
@@ -64,11 +65,17 @@ export default async function ShoppingPage({ params }: { params: Promise<{ week:
 
   return (
     <div className="grid gap-6">
-      {unresolved.length > 0 && (
-        <section className={`${card} grid gap-2 p-4`} aria-labelledby="no-sub">
+      {unresolvedByRecipe.length > 0 && (
+        <section className={`${card} grid gap-1.5 p-3`} aria-labelledby="no-sub">
           <h2 id="no-sub" className="text-sm font-medium">Diet check: no swap yet</h2>
-          <ul className="grid gap-1 text-sm text-muted">
-            {unresolved.map((u) => <li key={u.ingredientId}>{u.name} ({u.members.join(", ")}): buying the full amount for now. Pick a swap on the recipe page.</li>)}
+          <p className="text-xs text-muted">Bought in the full amount for now. Pick a swap on the recipe and the list updates.</p>
+          <ul className="grid gap-x-6 gap-y-2 text-sm md:grid-cols-2">
+            {unresolvedByRecipe.map((r) => (
+              <li key={r.recipeId} className="grid content-start gap-0.5">
+                <Link href={`${recipeHref({ id: r.recipeId, slug: r.slug })}#diet`} className="font-medium underline">{r.title}: pick a swap</Link>
+                {groupByPerson(r.items).map((g) => <p key={g.person} className="text-muted"><span className="font-medium text-ink">{g.person}:</span> {g.names.join(", ")}</p>)}
+              </li>
+            ))}
           </ul>
         </section>
       )}

@@ -10,6 +10,7 @@
     "seed:recipes": "tsx --tsconfig tsconfig.json --conditions react-server scripts/seed-recipes.ts",
     "flag-allergens": "tsx --tsconfig tsconfig.json --conditions react-server scripts/flag-allergens.ts",
     "clean-guests": "tsx --tsconfig tsconfig.json --conditions react-server scripts/clean-guests.ts",
+    "backfill-slugs": "tsx --tsconfig tsconfig.json --conditions react-server scripts/backfill-slugs.ts",
     "seed-protein": "tsx --tsconfig tsconfig.json --conditions react-server scripts/seed-protein.ts",
     "verify": "tsx --tsconfig tsconfig.json --conditions react-server scripts/verify.ts",
     "reset:wipe": "tsx --tsconfig tsconfig.json --conditions react-server scripts/reset.ts",

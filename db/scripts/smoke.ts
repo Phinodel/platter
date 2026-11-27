@@ -3,7 +3,7 @@ import { and } from "drizzle-orm";
 import { db, eq, sql } from "@/lib/db";
 import * as S from "@/lib/db/schema";
 import { parseDraft } from "@/lib/domain/recipe-draft";
-import { findMatches, insertLinkRecipe, insertRecipe, newIngredientGuard, saveFamilyVersion } from "@/lib/server/recipe-write";
+import { findMatches, insertLinkRecipe, insertRecipe, newIngredientGuard, saveFamilyVersion, updateRecipe } from "@/lib/server/recipe-write";
 import { cachedLibrary, getFamily, getMembers, getPlan, getPlanEntries, getShoppingItems, loadRecipeCards, loadSubstitutes, getPantry, workingWeek, recipeStats } from "@/lib/server/queries";
 import { assertRoom, planMeals, pruneOldShopping, ensurePlan, addComment, addSuggestions, listComments, markAllRead, markPlanChanged, planApprovers, setRating, setSubstitute, sharePlan, togglePantry, toggleApproval, unreadCount, listNotifications } from "@/lib/server/plan-ops";
 import { createToken, authenticate, revokeToken } from "@/lib/server/api-auth";
@@ -14,6 +14,7 @@ import { loadHousehold } from "@/lib/server/household";
 import { addPlanEntry, readPlan, removePlanEntry } from "@/lib/server/api-plan";
 import { fileReport } from "@/lib/server/reports";
 import { ownedEntry } from "@/lib/server/ownership";
+import { backfillSlugs, resolveRecipe } from "@/lib/server/slug";
 import { copyVersion, createShare, findShare, noteShareActivity, sharedBy } from "@/lib/server/shares";
 import { deleteAccountData } from "@/lib/server/account-ops";
 import { exportAccountData } from "@/lib/server/export";
@@ -41,7 +42,7 @@ async function ingredientId(name: string) {
 
 async function main() {
   if (!/(\/\/|@)(localhost|127\.0\.0\.1)(:|\/|$)/.test(process.env.DATABASE_URL ?? "")) throw new Error("smoke test only runs against a local DATABASE_URL");
-  await db.execute(sql`truncate families, profiles, household_members, recipes, meal_plans, plan_entries, ratings, favourites, notifications, plan_approvals, plan_comments, pantry_staples, shopping_items, recipe_customisations, customisation_ingredients, recipe_ingredients, family_substitutes, api_tokens, recipe_shares, rate_events, recipe_reports, family_excluded_ingredients, family_routine_items cascade`);
+  await db.execute(sql`truncate recipe_slug_history, families, profiles, household_members, recipes, meal_plans, plan_entries, ratings, favourites, notifications, plan_approvals, plan_comments, pantry_staples, shopping_items, recipe_customisations, customisation_ingredients, recipe_ingredients, family_substitutes, api_tokens, recipe_shares, rate_events, recipe_reports, family_excluded_ingredients, family_routine_items cascade`);
 
   const [fam] = await db.insert(S.families).values({ name: "Test family", countryCode: "FR", weekStartDay: 6 }).returning();
   await db.insert(S.profiles).values([{ id: "user-alex", displayName: "Alex", familyId: fam.id }, { id: "user-sam", displayName: "Sam", familyId: fam.id }]);
@@ -417,6 +418,26 @@ async function main() {
   assert.equal(lib.base.length, lineCount, "all ingredient lines come back across the slices");
   assert.ok(lib.rs.length > 0);
   console.log("limits: rate limit, ingredient guard, plan size, shopping pruning, working week, split cache");
+
+  // Readable addresses: unique, a link recipe has none, a rename keeps the old address working, the backfill fills gaps and can run twice.
+  const bakeSlug = (await db.select().from(S.recipes).where(eq(S.recipes.id, bake)))[0].slug;
+  assert.equal(bakeSlug, "pasta-bake", "slug from the title");
+  const variantSlug = (await db.select().from(S.recipes).where(eq(S.recipes.id, variant)))[0].slug;
+  assert.equal(variantSlug, "pasta-bake-2", "same title gets a numbered address");
+  assert.equal((await resolveRecipe("pasta-bake"))?.id, bake, "slug resolves");
+  assert.equal((await resolveRecipe(bake))?.slug, "pasta-bake", "id resolves to its slug");
+  assert.equal(await resolveRecipe("no-such-recipe"), null);
+  const linkR = await insertLinkRecipe({ title: "Pasta bake reel", url: "https://example.com/r", note: null }, fam.id, "user-alex");
+  assert.equal((await resolveRecipe(linkR))?.slug, null, "saved links keep no slug");
+  await updateRecipe(bake, draft("Cheesy pasta bake", pastaBake.ingredients));
+  assert.equal((await resolveRecipe(bake))?.slug, "cheesy-pasta-bake", "a new title gets a new address");
+  assert.equal((await resolveRecipe("pasta-bake"))?.id, bake, "the old address still finds it");
+  assert.equal((await resolveRecipe("pasta-bake"))?.slug, "cheesy-pasta-bake", "and tells where it lives now");
+  await db.update(S.recipes).set({ slug: null }).where(eq(S.recipes.id, soup));
+  assert.ok((await backfillSlugs()) >= 1, "backfill fills missing slugs");
+  assert.equal((await resolveRecipe(soup))?.slug, "leek-soup");
+  assert.equal(await backfillSlugs(), 0, "backfill is repeatable");
+  console.log("slugs: unique, link recipes none, rename redirects, backfill");
 
   // Sharing my recipes: a 7-day view link, one per person; the receiver copies "Our version"s one by one and never overwrites.
   const [famR] = await db.insert(S.families).values({ name: "Receiver family", countryCode: "FR", weekStartDay: 6 }).returning();

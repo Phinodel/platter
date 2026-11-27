@@ -14,7 +14,7 @@ export function Popover({ summary, summaryClassName, panelClassName, children }:
   }, []);
   return (
     <details ref={ref} className="relative">
-      <summary className={`${summaryClassName} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>{summary}</summary>
+      <summary className={`${summaryClassName} list-none [&::-webkit-details-marker]:hidden`}>{summary}</summary>
       <div className={panelClassName}>{children}</div>
     </details>
   );

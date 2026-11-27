@@ -6,6 +6,9 @@ export const CUISINES_SORTED = [...CUISINES].sort((a, b) => (a === "Other" ? 1 :
 export const UNITS = ["g", "kg", "ml", "l", "tsp", "tbsp", "piece", "clove", "bunch", "pinch", "can", "pack"] as const;
 export const INGREDIENT_CATEGORIES = ["vegetables", "fruit", "herbs", "bakery", "meat", "fish & seafood", "dairy & eggs", "pantry", "spices", "frozen", "other"] as const;
 export const DIET_TAGS = ["vegetarian", "vegan", "gluten-free", "lactose-free", "nut allergy", "egg allergy", "shellfish allergy"] as const;
+// Short labels for the small chips (the full name stays in the tooltip and for screen readers).
+export const DIET_SHORT: Record<(typeof DIET_TAGS)[number], string> = { vegetarian: "V", vegan: "VG", "gluten-free": "GF", "lactose-free": "LF", "nut allergy": "NF", "egg allergy": "EF", "shellfish allergy": "SF" };
+export const dietShort = (tag: string | undefined): string => (tag && (DIET_SHORT as Record<string, string>)[tag]) || "Diet";
 export const CONTAINS_FLAGS = ["gluten", "meat", "fish", "shellfish", "dairy", "egg", "nuts"] as const;
 // How a dish gets cooked (a recipe can use several) and what extra kit a kitchen may have. The hob is always there.
 export const COOK_METHODS = ["hob", "oven", "cookeo", "slow cooker", "pressure cooker", "air fryer", "no cooking"] as const;

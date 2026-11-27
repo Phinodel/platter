@@ -67,8 +67,11 @@
 @media (prefers-reduced-motion: reduce) { .loader-dot { animation: none; } }
 
 @layer base {
-  button, summary, select, [role="button"], input[type="checkbox"], input[type="radio"], input[type="submit"], label[for], a[href] { cursor: pointer; }
-  button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
+  /* Normal cursors: a hand on what you can click, an I-beam in text fields, the plain arrow everywhere else. */
+  a[href], button, summary, select, [role="button"], input[type="checkbox"], input[type="radio"] { cursor: pointer; }
+  label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { cursor: pointer; }
+  input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="number"], input[type="url"], textarea { cursor: text; }
+  button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; }
   html { background: var(--bg); }
   body { background: var(--bg); color: var(--ink); font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
   h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }

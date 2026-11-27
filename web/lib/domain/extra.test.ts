@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { dietShort } from "@/lib/domain/lists";
 import { pickSlug, recipeHref, slugFits, slugify } from "@/lib/domain/slug";
 import { sortRecipes } from "@/lib/domain/recipe-sort";
 import { addDays, isIsoDay, monthOf, weekStartFor } from "@/lib/domain/dates";
@@ -21,7 +22,7 @@ import { buildEvenings, cookOffset, fishNote, unassignedMeals } from "@/lib/doma
 import { clock, scheduleSession } from "@/lib/domain/session";
 import { householdProfileMarkdown } from "@/lib/domain/profile";
 import { splitByDiet, totalPortions } from "@/lib/domain/diet";
-import { shoppingInputs } from "@/lib/domain/shopping";
+import { groupByPerson, shoppingInputs } from "@/lib/domain/shopping";
 import { parseCaption } from "@/lib/domain/caption-import";
 import { linkLabel } from "@/lib/domain/links";
 import { ingredientRowSchema } from "@/lib/domain/recipe-draft";
@@ -444,4 +445,31 @@ test("slugs: readable, safe, stable on edit", () => {
   assert.ok(slugFits("leek-soup-2", "Leek soup") && slugFits("leek-soup", "Leek Soup") && !slugFits("leek-soup", "Potato soup") && !slugFits("leek-soup-extra", "Leek soup"));
   assert.equal(recipeHref({ id: "abc", slug: null }), "/recipes/abc");
   assert.equal(recipeHref({ id: "abc", slug: "leek-soup" }), "/recipes/leek-soup");
+});
+
+test("dietShort: LF and GF, with a safe fallback", () => {
+  assert.equal(dietShort("lactose-free"), "LF");
+  assert.equal(dietShort("gluten-free"), "GF");
+  assert.equal(dietShort(undefined), "Diet");
+  assert.equal(dietShort("something new"), "Diet");
+});
+
+test("shoppingInputs groups missing swaps per recipe", () => {
+  const eating = [{ name: "Emma", tags: ["gluten-free"] }, { name: "Kim", tags: ["lactose-free"] }];
+  const line = (ingredientId: string, name: string, contains: string[]) => ({ ingredientId, name, category: "pantry", contains, quantity: 100, unit: "g" as const });
+  const cards = new Map([
+    ["r1", { id: "r1", title: "Lasagne", slug: "lasagne", servings: 4, ingredients: [line("flour", "flour", ["gluten"]), line("cheese", "cheese", ["dairy"])] }],
+    ["r2", { id: "r2", title: "Pie", slug: null, servings: 4, ingredients: [line("flour", "flour", ["gluten"])] }],
+  ]);
+  const { unresolvedByRecipe } = shoppingInputs([{ recipeId: "r1", meals: 1 }, { recipeId: "r2", meals: 1 }, { recipeId: "r1", meals: 1 }], cards, eating, 0, new Map());
+  assert.deepEqual(unresolvedByRecipe.map((r) => [r.title, r.items.map((i) => i.name)]), [["Lasagne", ["flour", "cheese"]], ["Pie", ["flour"]]]);
+  assert.deepEqual(unresolvedByRecipe[0].items[0].members, ["Emma"]);
+});
+
+test("groupByPerson lists each person once with their ingredients", () => {
+  assert.deepEqual(
+    groupByPerson([{ name: "flour", members: ["Emma", "Kim"] }, { name: "cheese", members: ["Kim"] }, { name: "pasta", members: ["Emma"] }]),
+    [{ person: "Emma", names: ["flour", "pasta"] }, { person: "Kim", names: ["flour", "cheese"] }],
+  );
+  assert.deepEqual(groupByPerson([]), []);
 });

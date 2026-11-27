@@ -138,7 +138,7 @@ export function RecipeForm({ mode, recipeId, initial, names, initials = "", full
             <button type="button" onClick={doImport} disabled={pending || !importUrl} className={btnOutline}>Import</button>
           </div>
           <details className="rounded-2xl border border-dashed border-line p-3">
-            <summary className="cursor-pointer text-sm">From a video or social post: paste its description, caption or transcript</summary>
+            <summary className="text-sm">From a video or social post: paste its description, caption or transcript</summary>
             <div className="mt-3 grid gap-2">
               <p className="text-xs text-muted">Copy the text under the video (or the caption of the post) and paste it here. Ingredient lines and steps are picked out for you to check. It works best when the text has “Ingredients” and “Method” headings.</p>
               <textarea rows={6} value={caption} onChange={(e) => setCaption(e.target.value)} className={`${input} h-auto py-2`} aria-label="Pasted caption or description" />
@@ -215,7 +215,7 @@ export function RecipeForm({ mode, recipeId, initial, names, initials = "", full
         </div>
         <button type="button" onClick={() => set("rows", [...f.rows, blankRow()])} className={`${btnOutline} justify-self-start`}><Plus className="size-4" aria-hidden />Add ingredient</button>
         <details className="rounded-2xl border border-dashed border-line p-3">
-          <summary className="cursor-pointer text-sm">Paste ingredients (one per line, e.g. “200 g carrots”)</summary>
+          <summary className="text-sm">Paste ingredients (one per line, e.g. “200 g carrots”)</summary>
           <div className="mt-3 grid gap-2">
             <textarea rows={5} value={paste} onChange={(e) => setPaste(e.target.value)} className={`${input} py-2`} aria-label="Paste ingredients" />
             <button type="button" onClick={addPasted} disabled={!paste.trim()} className={`${btnOutline} justify-self-start`}>Add to list</button>

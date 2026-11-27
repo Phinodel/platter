@@ -1,4 +1,5 @@
 "use client";
+import { dietShort } from "@/lib/domain/lists";
 import { startTransition, useOptimistic, useRef, useState } from "react";
 import { attempt } from "@/components/Toaster";
 import { Submit } from "@/components/Submit";
@@ -59,7 +60,7 @@ export function ShoppingList({ week, subtitle, categories, lines, manual, sectio
   const cats = categories.concat(state.manual.map((m) => m.category).filter((c) => !categories.includes(c)));
   const copyText = cats.map((c) => {
     const rows = [
-      ...main.filter((l) => l.category === c).map((l) => `${l.checked ? "[x]" : "[ ]"} ${l.qty} ${l.name}${l.forNames.length ? ` (for ${l.forNames.join(", ")})` : ""}`.replace(/\s+/g, " ").trim()),
+      ...main.filter((l) => l.category === c).map((l) => `${l.checked ? "[x]" : "[ ]"} ${l.qty} ${l.name}${l.forNames.length ? ` (${dietShort(l.tag)} alternative)` : ""}`.replace(/\s+/g, " ").trim()),
       ...state.manual.filter((m) => m.category === c).map((m) => `${m.checked ? "[x]" : "[ ]"} ${m.label}`),
     ];
     return rows.length ? `${c[0].toUpperCase()}${c.slice(1)}\n${rows.join("\n")}` : "";
@@ -71,7 +72,7 @@ export function ShoppingList({ week, subtitle, categories, lines, manual, sectio
         onClick={() => run({ t: "line", key: l.key }, () => toggleLine(week, l.ingredientId, l.baseUnit), `Couldn’t save “${l.name}”. It’s back on the list.`)}>
         <Box on={l.checked} />
         <span className={`flex-1 ${l.checked ? "text-muted line-through" : "font-medium"}`}>{l.name}</span>
-        {l.forNames.length > 0 && <span className={`${chip} ${tint.sage}`}>{l.tag ? `${l.tag} · ` : ""}for {l.forNames.join(", ")}</span>}
+        {l.forNames.length > 0 && <span className={`${chip} ${tint.sage}`} title={`${l.tag ?? "Diet"}, for ${l.forNames.join(", ")}`} aria-label={`${l.tag ?? "Diet"}, for ${l.forNames.join(", ")}`}>{dietShort(l.tag)} alternative</span>}
         <span className={`text-sm ${l.checked ? "text-muted" : "text-ink"}`}>{l.qty}</span>
       </button>
       <button type="button" title={l.pantry ? "Stop treating this as a pantry staple" : "Always in the cupboard: moves it out of the main list"}
@@ -100,7 +101,7 @@ export function ShoppingList({ week, subtitle, categories, lines, manual, sectio
         </div>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         {cats.map((c) => {
           const catLines = main.filter((l) => l.category === c).toSorted(byState);
           const catManual = state.manual.filter((m) => m.category === c).toSorted(byState);
@@ -134,7 +135,7 @@ export function ShoppingList({ week, subtitle, categories, lines, manual, sectio
 
       {pantryLines.length > 0 && (
         <details className={`${card} p-4`}>
-          <summary className="cursor-pointer text-sm font-medium">Pantry staples ({pantryLines.length})</summary>
+          <summary className="text-sm font-medium">Pantry staples ({pantryLines.length})</summary>
           <ul className="mt-3 grid gap-1">{pantryLines.toSorted(byState).map(row)}</ul>
         </details>
       )}

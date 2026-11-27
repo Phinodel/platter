@@ -1,1 +1,4 @@
-{ "crons": [{ "path": "/api/cron/guests", "schedule": "0 4 * * *" }] }
+{
+  "git": { "deploymentEnabled": { "main": false } },
+  "crons": [{ "path": "/api/cron/guests", "schedule": "0 4 * * *" }]
+}

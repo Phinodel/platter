@@ -78,7 +78,7 @@ export default async function FamilyPage() {
             <p className="text-sm text-muted">Who usually sits at the table? Portion sizes scale the shopping list, and protein goals show up on the week view (protein figures are estimates). <strong className="font-medium text-ink">That includes you:</strong> your own portion, diet and protein goal live here too. Nobody needs an account.</p>
             {!members.some((m) => m.userId === viewer.userId) && (
               <details className="rounded-2xl border border-line bg-t-olive p-3" open={members.length === 0}>
-                <summary className="min-h-11 cursor-pointer text-sm font-medium">You’re not on this list yet. Add yourself</summary>
+                <summary className="min-h-11 text-sm font-medium">You’re not on this list yet. Add yourself</summary>
                 <ActionForm action={saveMember.bind(null, null)} className="mt-3 grid gap-3">
                   <input type="hidden" name="self" value="1" />
                   <MemberFields m={{ name: viewer.name, portion: "1", dietTags: [], proteinTarget: null, proteinOther: 0 }} />
@@ -91,7 +91,7 @@ export default async function FamilyPage() {
               {members.map((m, i) => (
                 <li key={m.id} className="rounded-2xl bg-t-grey px-4 py-2.5">
                   <details>
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                    <summary className="flex min-h-11 list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
                       <span className="flex min-w-0 items-center gap-3"><span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold ${AVATARS[i % AVATARS.length]}`} aria-hidden>{m.name.charAt(0).toUpperCase()}</span><span className="min-w-0">{m.name}{m.userId === viewer.userId && <span className="text-sm text-muted"> (you)</span>}<span className="text-sm text-muted"> · {Number(m.portion) === 1 ? "full portion" : `${Number(m.portion)} portion`}{m.proteinTarget ? ` · ${m.proteinTarget} g protein` : ""}{m.dietTags.length ? ` · ${m.dietTags.join(", ")}` : ""}</span></span></span>
                       <span className="text-sm text-muted">Edit</span>
                     </summary>
@@ -105,7 +105,7 @@ export default async function FamilyPage() {
               ))}
             </ul>
             <details className="rounded-2xl border border-dashed border-line p-3">
-              <summary className="cursor-pointer text-sm">Add a member</summary>
+              <summary className="text-sm">Add a member</summary>
               <ActionForm action={saveMember.bind(null, null)} className="mt-3 grid gap-3">
                 <MemberFields />
                 <Submit className={`${btnPrimary} justify-self-start`}>Add member</Submit>

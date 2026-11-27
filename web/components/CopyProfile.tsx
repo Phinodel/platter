@@ -11,7 +11,7 @@ export function CopyProfile({ text }: { text: string }) {
         {ok ? <Check className="size-4 text-olive" aria-hidden /> : <Copy className="size-4" aria-hidden />}{ok ? "Copied!" : "Copy my household profile"}
       </button>
       <details className="rounded-2xl border border-dashed border-line p-3 text-sm">
-        <summary className="cursor-pointer text-muted">See what gets copied</summary>
+        <summary className="text-muted">See what gets copied</summary>
         <pre className="mt-3 whitespace-pre-wrap font-mono text-xs">{text}</pre>
       </details>
     </div>
