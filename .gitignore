@@ -1,0 +1,39 @@
+# Dependencies and build output
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets and local configuration (keep the example file)
+.env
+.env.*
+!.env.example
+*.pem
+
+# Hosting and database tooling state
+.vercel/
+.neon
+
+# Logs and OS or editor files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Private notes and AI assistant files (instructions, skills, MCP config, local settings)
+.launch/
+AGENTS.md
+CLAUDE.md
+.claude/
+.mcp.json
+skills-lock.json
+
+# Seed data (local only)
+db/seed/

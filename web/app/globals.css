@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f6f6f4;
+  --card: #ffffff;
+  --line: #e8e7e4;
+  --ink: #1f1d1b;
+  --muted: #6b6864;
+  --olive: #5f6e35;
+  --on-olive: #ffffff;
+  --dot-orange: #f4a261;
+  --dot-blue: #92aec6;
+  --dot-sage: #97c1c0;
+  --dot-pink: #f4a9b0;
+  --t-orange: #fdeedf;
+  --t-blue: #e9eff4;
+  --t-sage: #e5f0ef;
+  --t-pink: #fbe7ea;
+  --t-grey: #eeedea;
+  --t-olive: #eef1e2;
+  --t-warn: #fbf1c7;
+  --on-dot: #1f1d1b;
+  --coral: #f06956;
+  --ink-orange: #9a4f16;
+  --ink-blue: #3d5f7e;
+  --shadow: 0 1px 2px rgba(31, 29, 27, 0.04), 0 8px 24px rgba(31, 29, 27, 0.05);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #141414; --card: #1e1e1d; --line: #2c2b29; --ink: #f3f2ef; --muted: #b9b6b0; --olive: #b5c27f; --on-olive: #232a0e; --t-orange: #543f2e; --t-blue: #3b4247; --t-sage: #3c4746; --t-pink: #4a3437; --t-grey: #2a2a28; --t-olive: #2a3020; --t-warn: #4a4222; --shadow: none; --coral: #f28c7a; --ink-orange: #f0b383; --ink-blue: #aac6de; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #141414; --card: #1e1e1d; --line: #2c2b29; --ink: #f3f2ef; --muted: #b9b6b0; --olive: #b5c27f; --on-olive: #232a0e; --t-orange: #543f2e; --t-blue: #3b4247; --t-sage: #3c4746; --t-pink: #4a3437; --t-grey: #2a2a28; --t-olive: #2a3020; --t-warn: #4a4222; --shadow: none; --coral: #f28c7a; --ink-orange: #f0b383; --ink-blue: #aac6de; color-scheme: dark; }
+
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-olive: var(--olive);
+  --color-on-olive: var(--on-olive);
+  --color-dot-orange: var(--dot-orange);
+  --color-dot-blue: var(--dot-blue);
+  --color-dot-sage: var(--dot-sage);
+  --color-dot-pink: var(--dot-pink);
+  --color-t-orange: var(--t-orange);
+  --color-t-blue: var(--t-blue);
+  --color-t-sage: var(--t-sage);
+  --color-t-pink: var(--t-pink);
+  --color-t-grey: var(--t-grey);
+  --color-t-olive: var(--t-olive);
+  --color-t-warn: var(--t-warn);
+  --color-on-dot: var(--on-dot);
+  --color-coral: var(--coral);
+  --color-ink-orange: var(--ink-orange);
+  --color-ink-blue: var(--ink-blue);
+  --font-display: var(--font-display-face), system-ui, sans-serif;
+  --font-body: var(--font-body-face), system-ui, sans-serif;
+}
+
+@keyframes loader-bounce {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.55; }
+  40% { transform: translateY(-14px); opacity: 1; }
+}
+.loader-dot { animation: loader-bounce 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .loader-dot { animation: none; } }
+
+@layer base {
+  button, summary, select, [role="button"], input[type="checkbox"], input[type="radio"], input[type="submit"], label[for], a[href] { cursor: pointer; }
+  button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
+  html { background: var(--bg); }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
+  input, select, textarea { color: var(--ink); }
+  select {
+    appearance: none;
+    padding-right: 2.75rem;
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 1.35rem) 50%, calc(100% - 1rem) 50%;
+    background-size: 0.4rem 0.4rem, 0.4rem 0.4rem;
+    background-repeat: no-repeat;
+  }
+}
+
+/* Keyboard focus: a clear ring on everything that can be tabbed to, in both themes. */
+:focus-visible { outline: 2px solid var(--olive); outline-offset: 2px; border-radius: 6px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; }
+
+/* Lets keyboard users jump past the navigation. Hidden until it gets focus. */
+.skip-link { position: absolute; left: 0.75rem; top: -4rem; z-index: 100; padding: 0.75rem 1rem; border-radius: 9999px; background: var(--olive); color: var(--on-olive); font-weight: 500; transition: top 0.15s; }
+.skip-link:focus { top: 0.75rem; }
+
+/* Respect the system setting: no bouncing, sliding or fading. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
