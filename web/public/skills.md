@@ -155,6 +155,9 @@ A week's plan holds at most 30 meals (and 40 dishes): adding more answers `409 p
 
 ## Rules for good recipes
 
+**Title**
+- **Always English.** The app is English only: translate the title of a recipe written in another language (`Soupe de poireaux et pommes de terre` becomes `Leek and potato soup`). Use the usual English dish name; keep the original only when it is the name everyone uses and has no real equivalent (`quiche Lorraine`, `ratatouille`, `tiramisu`). Plain sentence case, no emoji, no “best ever”.
+
 **Ingredients**
 - **English, lowercase, singular, generic names:** `leek`, `chicken thigh`, `plain flour`. Not `2 large Leeks`, not brand names, not French names (translate them).
 - One line per ingredient. Quantity is a **number** (`0.5`, not `"1/2"`), the unit is one of the fixed units, and the preparation goes in `note` (`"finely chopped"`).
@@ -226,6 +229,7 @@ The app thanks people for sharing: every complete recipe a user adds (3+ ingredi
 ## Etiquette checklist
 
 - [ ] The user asked for this import and approved the list.
+- [ ] The title is in English (translated if the source is not).
 - [ ] Names are English, lowercase, singular; units are from the fixed list.
 - [ ] Steps are in your own words, with times and doneness cues, and I told the user if I wrote the method myself.
 - [ ] I showed the user the finished recipe, said which parts I wrote or guessed, and got their OK before writing.

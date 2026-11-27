@@ -1,7 +1,7 @@
 import "server-only";
 import { and, count, eq, isNull, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { apiTokens, families, favourites, householdMembers, notifications, planApprovals, planComments, profiles, ratings, recipeReports, recipes, joinRequests } from "@/lib/db/schema";
+import { apiTokens, families, favourites, householdMembers, notifications, planApprovals, planComments, profiles, ratings, recipeReports, recipes, recipeShares, joinRequests } from "@/lib/db/schema";
 
 // Removes the person and their personal rows. A family they were the last member of goes with them (plans,
 // pantry, members). Recipes they shared stay in the library, without any link to a name.
@@ -14,6 +14,7 @@ export const deleteAccountData = (userId: string, familyId: string) =>
     await tx.delete(planApprovals).where(eq(planApprovals.userId, userId));
     await tx.delete(planComments).where(eq(planComments.userId, userId));
     await tx.delete(joinRequests).where(eq(joinRequests.userId, userId));
+    await tx.delete(recipeShares).where(eq(recipeShares.userId, userId));
     await tx.delete(apiTokens).where(eq(apiTokens.userId, userId));
     await tx.delete(recipeReports).where(eq(recipeReports.reporterId, userId));
     await tx.update(householdMembers).set({ userId: null }).where(eq(householdMembers.userId, userId));

@@ -27,7 +27,7 @@ export default function PrivacyPage() {
       <ul className="grid list-disc gap-1 pl-5">
         <li><strong>Your account:</strong> name, email address and a hashed password (handled by Neon Auth). Needed to sign you in and to send the confirmation code and password-reset emails. <em>Basis: running the service you asked for.</em></li>
         <li><strong>Your planning data:</strong> household members (names, portion sizes, diet tags and protein goals), meal plans, shopping lists, favourites, ratings, comments and notifications. Needed to give you the planner. <em>Basis: running the service.</em></li>
-        <li><strong>Recipes you add:</strong> they are visible to everyone who uses Platter, with your initials as the credit (your full name only if you tick that box). Other people cannot see your “Our version” edits, your plans, or which recipes you cook. Saved video links stay private to your family. <em>Basis: you chose to share them.</em></li>
+        <li><strong>Recipes you add:</strong> they are visible to everyone who uses Platter, with your initials as the credit (your full name only if you tick that box). Other people cannot see your “Our version” edits, your plans, or which recipes you cook. Saved video links stay private to your family. If you press “Share my recipes”, anyone with the link who is signed in to Platter can see, for 7 days, the recipes you added and your family’s “Our version” changes and notes, and can favourite them or copy a version. We keep the link’s hash and your account id until it expires or you delete your account. <em>Basis: you chose to share them.</em></li>
         <li><strong>Access tokens</strong> you create for an AI assistant, stored as a hash (we cannot read them back) with the time each was last used. An assistant using a token can read your household profile and weekly plan, and add recipes and plan entries as you.</li>
         <li><strong>Without an account:</strong> a random identifier in a cookie, and the plan you build, so you can keep it when you sign up.</li>
         <li><strong>Your internet address (IP):</strong> kept for up to a day next to a short label (such as “sign-in”) so we can slow down people who try too many times, and kept for a short time in the hosting provider’s server logs. We do not use it to identify you. <em>Basis: keeping the service safe.</em></li>
@@ -57,7 +57,7 @@ export default function PrivacyPage() {
       <H2>Your rights</H2>
       <p>Under the GDPR you can ask to see, correct, download, restrict or delete your data, and object to how it is used. Most of this you can do yourself:</p>
       <ul className="grid list-disc gap-1 pl-5">
-        <li><strong>Download</strong> everything we store about you and your family (recipes, plans, household, favourites, notifications) as one file from Account settings, or from the Recipes page.</li>
+        <li><strong>Download</strong> everything we store about you and your family (recipes, plans, household, favourites, notifications) as one file from Account settings.</li>
         <li><strong>Correct</strong> your name, household and settings any time in Account settings and Family &amp; household.</li>
         <li><strong>Delete</strong> your account any time in <strong>Account settings</strong>. Your login, favourites, ratings and comments are removed. If you are the only member of your family, its plans and household list go too. Recipes you shared stay in the library, with the credit and the link to your account removed. Saved video links go with your family.</li>
       </ul>

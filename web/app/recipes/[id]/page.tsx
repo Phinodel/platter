@@ -18,6 +18,8 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { todayParis, weekStartFor } from "@/lib/domain/dates";
 import { addToNextPlan, archiveRecipe } from "@/app/actions/recipes";
 import { FavouriteButton } from "@/components/FavouriteButton";
+import { BackToRecipes } from "@/components/BackToRecipes";
+import { ShareButton } from "@/components/CopyText";
 import { Lock } from "lucide-react";
 import { tracksSeason } from "@/lib/domain/cards";
 import { ReportForm } from "@/components/ReportForm";
@@ -49,12 +51,22 @@ export default async function RecipePage({ params, searchParams }: { params: Pro
   const cards = await loadRecipeCards({ familyId: viewer.familyId, userId: viewer.userId, countryCode: fam.countryCode, weekStart: weekStartFor(todayParis(), fam.weekStartDay) });
   const card0 = cards.find((c) => c.id === id);
   if (!card0) notFound();
-  const [rec] = await db.select().from(recipes).where(eq(recipes.id, id));
+  // Independent reads go out together instead of one after another.
+  const [[rec], base, [note], [fav], shared, members, subs] = await Promise.all([
+    db.select().from(recipes).where(eq(recipes.id, id)),
+    db.select({ ingredientId: recipeIngredients.ingredientId, name: ingredients.name, isProduce: ingredients.isProduce, category: ingredients.category, optional: recipeIngredients.optional, quantity: recipeIngredients.quantity, unit: recipeIngredients.unit, note: recipeIngredients.note })
+    .from(recipeIngredients).innerJoin(ingredients, eq(ingredients.id, recipeIngredients.ingredientId)).where(eq(recipeIngredients.recipeId, id)).orderBy(asc(recipeIngredients.position)),
+    db.select().from(recipeCustomisations).where(and(eq(recipeCustomisations.recipeId, id), eq(recipeCustomisations.familyId, viewer.familyId))),
+    db.select().from(favourites).where(and(eq(favourites.userId, viewer.userId), eq(favourites.recipeId, id))),
+    viewer.guest ? 0 : contributionCount(viewer.userId),
+    getMembers(viewer.familyId),
+    loadSubstitutes(viewer.familyId),
+  ]);
   if (!rec) notFound(); // the cached library can lag a moment behind a direct deletion
   if (card0.linkOnly && rec.sourceUrl) {
     return (
       <article className="grid max-w-2xl gap-6">
-        <Link href="/recipes" className="text-sm text-muted hover:text-ink">← Recipes</Link>
+        <BackToRecipes />
         <header className="grid gap-3">
           <h1 className="font-display text-3xl font-semibold">{rec.title}</h1>
           <div className="flex flex-wrap gap-2 text-sm">
@@ -74,16 +86,9 @@ export default async function RecipePage({ params, searchParams }: { params: Pro
       </article>
     );
   }
-  const base = await db.select({ ingredientId: recipeIngredients.ingredientId, name: ingredients.name, isProduce: ingredients.isProduce, category: ingredients.category, optional: recipeIngredients.optional, quantity: recipeIngredients.quantity, unit: recipeIngredients.unit, note: recipeIngredients.note })
-    .from(recipeIngredients).innerJoin(ingredients, eq(ingredients.id, recipeIngredients.ingredientId)).where(eq(recipeIngredients.recipeId, id)).orderBy(asc(recipeIngredients.position));
-  const [note] = await db.select().from(recipeCustomisations).where(and(eq(recipeCustomisations.recipeId, id), eq(recipeCustomisations.familyId, viewer.familyId)));
   const [editor] = note ? await db.select({ name: profiles.displayName }).from(profiles).where(eq(profiles.id, note.updatedBy)) : [];
-  const [fav] = await db.select().from(favourites).where(and(eq(favourites.userId, viewer.userId), eq(favourites.recipeId, id)));
-  const shared = viewer.guest ? 0 : await contributionCount(viewer.userId);
   const canCustomise = shared >= CUSTOMISE_NEED;
   const canSeeVersions = shared >= VARIANTS_NEED;
-  const members = await getMembers(viewer.familyId);
-  const subs = await loadSubstitutes(viewer.familyId);
   const reminders = dietReminders(card0.ingredients, members, subs);
   const others = card0.variantGroupId ? cards.filter((c) => c.variantGroupId === card0.variantGroupId && c.id !== id && !c.mine) : [];
   const mine = new Set(card0.ingredients.map((l) => l.ingredientId));
@@ -108,7 +113,7 @@ export default async function RecipePage({ params, searchParams }: { params: Pro
           publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL }, // the family’s own tweaks and the person’s name stay out of it
         }} />
       )}
-      <Link href={from ?? "/recipes"} className="text-sm text-muted hover:text-ink">{from ? "← Planner" : "← Recipes"}</Link>
+      {from ? <Link href={from} className="text-sm text-muted hover:text-ink">← Planner</Link> : <BackToRecipes />}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="grid gap-3">
           <h1 className="font-display text-3xl font-semibold">{rec.title}</h1>
@@ -126,6 +131,7 @@ export default async function RecipePage({ params, searchParams }: { params: Pro
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <ShareButton path={`/recipes/${id}`} title={rec.title} />
           {!viewer.guest && <FavouriteButton recipeId={id} on={!!fav} className="border border-line bg-card" />}
           {isOwner && <Link href={`/recipes/${id}/edit`} className={btnOutline}>Edit</Link>}
           {isAdmin && !isOwner && (<ActionForm action={archiveRecipe.bind(null, id)}>

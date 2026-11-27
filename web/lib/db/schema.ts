@@ -244,6 +244,17 @@ export const planComments = pgTable("plan_comments", {
   index("plan_comments_plan_idx").on(t.planId, t.createdAt),
 ]);
 
+// A link to a person's shared recipes (and their family's "Our versions"), good for 7 days. One per person: a new link replaces the old.
+// Only the hash of the token is stored.
+export const recipeShares = pgTable("recipe_shares", {
+  id: id(),
+  tokenHash: text("token_hash").notNull().unique(),
+  userId: text("user_id").notNull().unique(),
+  familyId: uuid("family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+});
+
 export const notifications = pgTable("notifications", {
   id: id(),
   userId: text("user_id").notNull(),

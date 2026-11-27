@@ -59,7 +59,7 @@ export function Nav({ name, initials, unread, guest, stars, admin }: { name: str
                 <details ref={menu} className="relative">
                   <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-line bg-card py-1 pl-1 pr-3 text-sm [&::-webkit-details-marker]:hidden">
                     <span className="grid size-8 place-items-center rounded-full bg-t-sage font-semibold">{initials}</span>
-                    <span className="max-w-[10rem] truncate">{name}</span>
+                    <span className="sr-only max-w-[10rem] truncate sm:not-sr-only">{name}</span>
                     <Stars count={stars} />
                     <ChevronDown className="size-4 text-muted" aria-hidden />
                   </summary>
@@ -85,7 +85,11 @@ export function Nav({ name, initials, unread, guest, stars, admin }: { name: str
           const on = l.match(path);
           return (
             <Link key={l.href} href={l.href} aria-current={on ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs ${on ? "font-semibold text-olive" : "text-muted"}`}>
-              <Icon className="size-5" aria-hidden />{l.label === "Shopping" ? "Shop" : l.label}
+              {/* the active tab gets a soft pill behind a bolder icon, so it reads without relying on colour alone */}
+              <span className={`grid h-8 w-14 place-items-center rounded-full transition-colors duration-200 ${on ? "bg-t-olive" : ""}`}>
+                <Icon className="size-5" strokeWidth={on ? 2.5 : 2} aria-hidden />
+              </span>
+              {l.label === "Shopping" ? "Shop" : l.label}
             </Link>
           );
         })}

@@ -66,10 +66,8 @@ export async function signOut() {
 export async function saveAccount(_prev: FormResult, formData: FormData): Promise<FormResult> {
   const viewer = await requireUser();
   const name = z.string().trim().min(1).max(80).safeParse(formData.get("name"));
-  const weekStartDay = z.coerce.number().int().min(0).max(6).safeParse(formData.get("weekStartDay"));
-  if (!name.success || !weekStartDay.success) return { error: "Check the name and week start." };
+  if (!name.success) return { error: "Check the name." };
   await db.update(profiles).set({ displayName: name.data }).where(eq(profiles.id, viewer.userId));
-  await db.update(families).set({ weekStartDay: weekStartDay.data }).where(eq(families.id, viewer.familyId));
   revalidatePath("/", "layout");
 }
 
@@ -84,6 +82,13 @@ export async function saveFamilyCountry(formData: FormData) {
   const viewer = await requireUser();
   const country = z.enum(["FR", "BE", "GB"]).parse(formData.get("country"));
   await db.update(families).set({ countryCode: country }).where(eq(families.id, viewer.familyId));
+  revalidatePath("/", "layout");
+}
+
+export async function saveWeekStart(formData: FormData) {
+  const viewer = await requireUser();
+  const day = z.coerce.number().int().min(0).max(6).parse(formData.get("weekStartDay"));
+  await db.update(families).set({ weekStartDay: day }).where(eq(families.id, viewer.familyId));
   revalidatePath("/", "layout");
 }
 

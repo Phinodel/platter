@@ -1,9 +1,12 @@
 import Link from "next/link";
-import { getFamily, getSeasonalNow, getSeasonTable } from "@/lib/server/queries";
+import { getFamily, getSeasonalNow, getSeasonTable, libraryCounts } from "@/lib/server/queries";
 import { requireViewer } from "@/lib/server/session";
 import { monthOf, todayParis } from "@/lib/domain/dates";
+import { RecipesTop } from "@/components/RecipesTop";
 import { card, chip, h2, tint } from "@/components/ui";
 
+const COUNTRIES: Record<string, string> = { FR: "France", BE: "Belgium", GB: "United Kingdom" };
+const FULL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export const metadata = {
@@ -17,32 +20,28 @@ export default async function SeasonsPage({ searchParams }: { searchParams: Prom
   const viewer = await requireViewer();
   const fam = await getFamily(viewer.familyId);
   const m = Number(sp.m) >= 1 && Number(sp.m) <= 12 ? Number(sp.m) : monthOf(todayParis());
-  const [inSeason, all] = await Promise.all([
+  const [inSeason, all, counts] = await Promise.all([
     getSeasonalNow(fam.countryCode, m),
     getSeasonTable(fam.countryCode).then((rows) => rows.toSorted((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name))),
+    libraryCounts(viewer.familyId, viewer.userId),
   ]);
-  const prev = m === 1 ? 12 : m - 1;
-  const next = m === 12 ? 1 : m + 1;
 
   return (
     <div className="grid gap-6">
-      <header>
-        <p className="text-sm text-muted">France</p>
-        <h1 className="font-display text-3xl font-semibold">In season in {MONTHS[m - 1]}</h1>
-      </header>
+      <RecipesTop active="seasons" guest={viewer.guest} total={counts.total} mineCount={counts.mine} />
+      <h2 className="font-display text-2xl font-semibold">In season for {COUNTRIES[fam.countryCode] ?? "France"} in {FULL_MONTHS[m - 1]}</h2>
       <nav className="flex flex-wrap gap-2" aria-label="Months">
         {MONTHS.map((name, i) => (
           <Link key={name} href={`/seasons?m=${i + 1}`} aria-current={i + 1 === m ? "page" : undefined}
             className={`inline-flex min-h-11 items-center rounded-full px-3.5 py-2 text-sm ${i + 1 === m ? "bg-olive text-on-olive" : "border border-line bg-card text-muted"}`}>{name}</Link>
         ))}
       </nav>
-      <p className="text-sm text-muted"><Link href={`/seasons?m=${prev}`} className="underline">← {MONTHS[prev - 1]}</Link> · <Link href={`/seasons?m=${next}`} className="underline">{MONTHS[next - 1]} →</Link></p>
       <section className={`${card} grid gap-3`} aria-labelledby="now">
         <h2 id="now" className={h2}>{inSeason.length} in season</h2>
         <div className="flex flex-wrap gap-2">
           {inSeason.map((s) => (
-            <span key={s.name} className={`${chip} ${s.arrived ? tint.sage : "bg-card border border-line"}`}>
-              {s.name}{s.arrived && <span>· just arrived</span>}{s.leaving && <span className="text-muted">· leaving soon</span>}
+            <span key={s.name} className={`${chip} ${s.arrived ? tint.sage : s.leaving ? "bg-t-warn" : "bg-card border border-line"}`}>
+              {s.name}{s.arrived && <span>· just arrived</span>}{s.leaving && <span>· leaving soon</span>}
             </span>
           ))}
         </div>

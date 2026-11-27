@@ -8,6 +8,7 @@ import {
   planEntries, produceSeasons, profiles, ratings, recipeIngredients, recipes, customisationIngredients, shoppingItems,
 } from "@/lib/db/schema";
 import { NO_FAMILY } from "@/lib/server/guest";
+import type { RecipeStat } from "@/lib/domain/recipe-sort";
 import { buildRecipeCards, type RecipeCard } from "@/lib/domain/cards";
 import { addDays, monthOf, todayParis, weekStartFor } from "@/lib/domain/dates";
 import { isInSeason, justArrived, leavingSoon } from "@/lib/domain/seasons";
@@ -83,6 +84,29 @@ export const ingredientNames = memo(
   ["ingredient-names-v1"],
   { tags: [LIBRARY_TAG], revalidate: 3600 },
 );
+
+// For the "recently added" and "most popular" sorts: when each recipe was added and how many accounts favourited it.
+// The same for everyone, so it is cached for 5 minutes (a fresh heart may take that long to move a recipe up).
+// Plain rows, not a Map: unstable_cache stores JSON.
+const cachedStats = memo(
+  async () => {
+    const { rows } = await db.execute(sql`select r.id, extract(epoch from r.created_at)::float8 as created, count(distinct f.user_id)::int as favs
+      from recipes r left join favourites f on f.recipe_id = r.id where r.archived_at is null and r.hidden_at is null group by r.id`);
+    return rows as { id: string; created: number; favs: number }[];
+  },
+  ["recipe-stats-v1"],
+  { tags: [LIBRARY_TAG], revalidate: 300 },
+);
+
+export const recipeStats = async (): Promise<Map<string, RecipeStat>> =>
+  new Map((await cachedStats()).map((r) => [r.id, { createdAt: r.created, favs: r.favs }]));
+
+// "N recipes · M from you" for page headers, from the cached library: no card building, no per-family queries.
+export const libraryCounts = async (familyId: string, userId: string) => {
+  const { rs } = await cachedLibrary();
+  const visible = rs.filter((r) => !r.private || r.ownerFamilyId === familyId);
+  return { total: visible.length, mine: visible.filter((r) => r.createdBy === userId).length };
+};
 
 export const loadRecipeCards = async (ctx: Ctx): Promise<RecipeCard[]> => {
   const past = { from: addDays(ctx.weekStart, -7 * 26), to: addDays(ctx.weekStart, -7) };

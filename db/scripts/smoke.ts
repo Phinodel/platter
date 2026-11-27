@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import { and } from "drizzle-orm";
 import { db, eq, sql } from "@/lib/db";
 import * as S from "@/lib/db/schema";
 import { parseDraft } from "@/lib/domain/recipe-draft";
 import { findMatches, insertLinkRecipe, insertRecipe, newIngredientGuard, saveFamilyVersion } from "@/lib/server/recipe-write";
-import { cachedLibrary, getFamily, getMembers, getPlan, getPlanEntries, getShoppingItems, loadRecipeCards, loadSubstitutes, getPantry, workingWeek } from "@/lib/server/queries";
+import { cachedLibrary, getFamily, getMembers, getPlan, getPlanEntries, getShoppingItems, loadRecipeCards, loadSubstitutes, getPantry, workingWeek, recipeStats } from "@/lib/server/queries";
 import { assertRoom, planMeals, pruneOldShopping, ensurePlan, addComment, addSuggestions, listComments, markAllRead, markPlanChanged, planApprovers, setRating, setSubstitute, sharePlan, togglePantry, toggleApproval, unreadCount, listNotifications } from "@/lib/server/plan-ops";
 import { createToken, authenticate, revokeToken } from "@/lib/server/api-auth";
 import { allow } from "@/lib/server/rate-limit";
@@ -13,6 +14,7 @@ import { loadHousehold } from "@/lib/server/household";
 import { addPlanEntry, readPlan, removePlanEntry } from "@/lib/server/api-plan";
 import { fileReport } from "@/lib/server/reports";
 import { ownedEntry } from "@/lib/server/ownership";
+import { copyVersion, createShare, findShare, noteShareActivity, sharedBy } from "@/lib/server/shares";
 import { deleteAccountData } from "@/lib/server/account-ops";
 import { exportAccountData } from "@/lib/server/export";
 import { shoppingInputs } from "@/lib/domain/shopping";
@@ -39,7 +41,7 @@ async function ingredientId(name: string) {
 
 async function main() {
   if (!/(\/\/|@)(localhost|127\.0\.0\.1)(:|\/|$)/.test(process.env.DATABASE_URL ?? "")) throw new Error("smoke test only runs against a local DATABASE_URL");
-  await db.execute(sql`truncate families, profiles, household_members, recipes, meal_plans, plan_entries, ratings, favourites, notifications, plan_approvals, plan_comments, pantry_staples, shopping_items, recipe_customisations, customisation_ingredients, recipe_ingredients, family_substitutes, api_tokens, rate_events, recipe_reports, family_excluded_ingredients, family_routine_items cascade`);
+  await db.execute(sql`truncate families, profiles, household_members, recipes, meal_plans, plan_entries, ratings, favourites, notifications, plan_approvals, plan_comments, pantry_staples, shopping_items, recipe_customisations, customisation_ingredients, recipe_ingredients, family_substitutes, api_tokens, recipe_shares, rate_events, recipe_reports, family_excluded_ingredients, family_routine_items cascade`);
 
   const [fam] = await db.insert(S.families).values({ name: "Test family", countryCode: "FR", weekStartDay: 6 }).returning();
   await db.insert(S.profiles).values([{ id: "user-alex", displayName: "Alex", familyId: fam.id }, { id: "user-sam", displayName: "Sam", familyId: fam.id }]);
@@ -70,6 +72,11 @@ async function main() {
   ], "less pasta");
 
   await db.insert(S.favourites).values([{ userId: "user-alex", recipeId: bake }, { userId: "user-sam", recipeId: bake }]);
+  const stats = await recipeStats();
+  assert.equal(stats.get(bake)?.favs, 2, "popular counts distinct accounts that favourited");
+  assert.equal(stats.get(soup)?.favs, 0, "no favourites counts as zero");
+  assert.ok((stats.get(bake)?.createdAt ?? 0) > 0, "creation time is there for the newest sort");
+
   const [plan] = await db.insert(S.mealPlans).values({ familyId: fam.id, weekStart: "2026-12-05", createdBy: "user-alex" }).returning();
   await db.insert(S.planEntries).values([{ planId: plan.id, recipeId: bake, kind: "batch", meals: 3 }, { planId: plan.id, recipeId: soup, kind: "fresh", meals: 1 }]);
   const fresh = await getFamily(fam.id);
@@ -410,6 +417,38 @@ async function main() {
   assert.equal(lib.base.length, lineCount, "all ingredient lines come back across the slices");
   assert.ok(lib.rs.length > 0);
   console.log("limits: rate limit, ingredient guard, plan size, shopping pruning, working week, split cache");
+
+  // Sharing my recipes: a 7-day view link, one per person; the receiver copies "Our version"s one by one and never overwrites.
+  const [famR] = await db.insert(S.families).values({ name: "Receiver family", countryCode: "FR", weekStartDay: 6 }).returning();
+  await db.insert(S.profiles).values({ id: "user-rita", displayName: "Rita", familyId: famR.id });
+  const shareLinkId = await insertLinkRecipe({ title: "Great video", url: "https://example.com/v", note: null }, fam.id, "user-alex");
+  const tok = await createShare("user-alex", fam.id);
+  const s1 = await findShare(tok);
+  assert.ok(s1 && s1.userId === "user-alex", "link resolves");
+  const seen = await sharedBy(s1);
+  assert.ok(seen.recipes.some((r) => r.id === bake) && seen.versions.some((v) => v.id === bake), "shows my recipes and our versions");
+  assert.ok(!seen.recipes.some((r) => r.id === shareLinkId), "saved links never show");
+  await assert.rejects(copyVersion(tok, bake, fam.id, "user-sam"), /already your family/, "own family cannot copy");
+  await assert.rejects(copyVersion(tok, soup, famR.id, "user-rita"), /Not found/, "only versions that exist");
+  await copyVersion(tok, bake, famR.id, "user-rita");
+  const got = await db.select().from(S.customisationIngredients).where(and(eq(S.customisationIngredients.recipeId, bake), eq(S.customisationIngredients.familyId, famR.id)));
+  const orig = await db.select().from(S.customisationIngredients).where(and(eq(S.customisationIngredients.recipeId, bake), eq(S.customisationIngredients.familyId, fam.id)));
+  assert.equal(got.length, orig.length, "version copied line by line");
+  await assert.rejects(copyVersion(tok, bake, famR.id, "user-rita"), /already have your own/, "never overwrites");
+  const rita = { userId: "user-rita", familyId: famR.id, name: "Rita" };
+  await noteShareActivity(tok, rita, "copy");
+  await db.insert(S.favourites).values({ userId: "user-rita", recipeId: bake });
+  await noteShareActivity(tok, rita, "fav");
+  await noteShareActivity(tok, { userId: "user-sam", familyId: fam.id, name: "Sam" }, "fav"); // own family: no notification
+  const acts = await db.select().from(S.notifications).where(and(eq(S.notifications.userId, "user-alex"), eq(S.notifications.type, "share_activity")));
+  assert.equal(acts.length, 1, "one notification per visitor, updated in place");
+  assert.deepEqual({ favs: (acts[0].payload as { favs: number }).favs, copies: (acts[0].payload as { copies: number }).copies }, { favs: 1, copies: 1 });
+  const tok2 = await createShare("user-alex", fam.id);
+  assert.equal(await findShare(tok), null, "a new link replaces the old one");
+  await db.update(S.recipeShares).set({ expiresAt: new Date(Date.now() - 1000) });
+  assert.equal(await findShare(tok2), null, "expired link");
+  assert.equal(await findShare("x".repeat(43)), null, "unknown token");
+  console.log("shares: view link, copy our version, no overwrite, replace, expiry, activity notification");
 
   console.log("SMOKE OK");
   process.exit(0);

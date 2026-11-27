@@ -6,12 +6,12 @@ import { Tip } from "@/components/IconButton";
 import { attempt } from "@/components/Toaster";
 
 // The heart flips the moment it is pressed; if the server says no, it flips back and a small message explains.
-export function FavouriteButton({ recipeId, on, compact = false, className = "" }: { recipeId: string; on: boolean; compact?: boolean; className?: string }) {
+export function FavouriteButton({ recipeId, on, compact = false, className = "", shareToken }: { recipeId: string; on: boolean; compact?: boolean; className?: string; shareToken?: string }) {
   const [shown, setShown] = useOptimistic(on, (_s, next: boolean) => next);
   const [, start] = useTransition();
   const press = () => start(async () => {
     setShown(!shown);
-    await attempt(() => toggleFavourite(recipeId), "Couldn’t update your favourites right now. Please try again.");
+    await attempt(() => toggleFavourite(recipeId, shareToken), "Couldn’t update your favourites right now. Please try again.");
   });
   const tip = shown ? "Remove from favourites" : "Add to favourites";
   const heart = <Heart className={`${compact ? "size-3.5" : "size-5"} ${shown ? "fill-dot-pink text-dot-pink" : "text-muted"}`} aria-hidden />;

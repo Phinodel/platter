@@ -12,7 +12,7 @@ Postgres on Neon. Schema source of truth: `web/lib/db/schema.ts`. Migrations liv
 | Household rules | `family_excluded_ingredients`, `family_routine_items` | Leave-out list and weekly shopping items. A routine item gets one `shopping_items` row per plan (`routine_item_id`, unique per plan). |
 | Planning | `meal_plans`, `plan_entries` (`days` = evenings), `shopping_items`, `plan_approvals`, `plan_comments` | One plan per family per week (unique). Shopping items are either generated lines (unique per plan + ingredient + unit) or manual ones. |
 | Signals | `favourites`, `ratings`, `notifications`, `recipe_reports` | Per user. Reports are unique per (recipe, reporter); `recipes.hidden_at` is set when enough open reports come in. |
-| Platform | `api_tokens` (sha256 hashes only), `rate_events` (sliding-window rate limits), `__drizzle_migrations` | |
+| Platform | `api_tokens` (sha256 hashes only), `recipe_shares` (one 7-day “share my recipes” link per user: token hash, `expires_at`; a new link replaces the old, expired rows are swept when a link is made), `rate_events` (sliding-window rate limits), `__drizzle_migrations` | |
 
 ## Integrity
 
@@ -32,8 +32,9 @@ Search and housekeeping: trigram GIN indexes on `recipes.title` (duplicate check
 ## Performance notes
 
 - Current size is tiny (a few hundred recipes), so every query is sub-millisecond; the indexes are there for when it grows.
-- The cost per page is dominated by round trips, not query time. Mitigations: the shared library, seasons, shared substitutes, ingredient names and each person's recipe count are cached (`unstable_cache`, tag `library`, expired on every recipe or ingredient write); family and member lookups are memoised per request with React `cache()`; independent queries run in `Promise.all`.
+- The cost per page is dominated by round trips, not query time. Mitigations: the shared library, seasons, shared substitutes, ingredient names and each person's recipe count and the recipe stats behind the "recently added" / "most popular" sorts (5 minutes) are cached (`unstable_cache`, tag `library`, expired on every recipe or ingredient write); family and member lookups are memoised per request with React `cache()`; independent queries run in `Promise.all`.
 - `loadRecipeCards` still builds every card in memory for each request. That is fine up to a few thousand recipes. Past that, filter and paginate in SQL (the Recipes page already paginates on the server, the planner's picker does it on the client).
+- Pages start every independent read together (`Promise.all`), and header counts come from the cached library instead of building every recipe card. Per-family data is still never cached across requests.
 - The duplicate check no longer scans the library: titles come from the trigram index, ingredient overlap from the cached library.
 - Pool: `pg.Pool` with `max: 5` per serverless instance, attached with `@vercel/functions` so idle connections are released.
 

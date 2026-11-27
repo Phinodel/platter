@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { sortRecipes } from "@/lib/domain/recipe-sort";
 import { addDays, isIsoDay, monthOf, weekStartFor } from "@/lib/domain/dates";
 import { isPublicHttpUrl, parseUrl } from "@/lib/domain/url-guard";
 import { matchCandidates, identicalMatchId } from "@/lib/domain/duplicates";
@@ -421,4 +422,11 @@ test("guarded actions: expected failures come back as an error, real bugs still 
   assert.ok("error" in zodResult && /Check what you typed/.test(zodResult.error));
   await assert.rejects(guarded(async () => { throw new Error("database is down"); })(), /database is down/);
   await assert.rejects(guarded(async () => { const e = new Error("NEXT_REDIRECT"); throw e; })(), /NEXT_REDIRECT/);
+});
+
+test("sortRecipes: newest first, popular by favourites then newest", () => {
+  const stats = new Map([["a", { createdAt: 1, favs: 5 }], ["b", { createdAt: 3, favs: 1 }], ["c", { createdAt: 2, favs: 5 }]]);
+  const list = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "gone" }];
+  assert.deepEqual(sortRecipes(list, "new", stats).map((r) => r.id), ["b", "c", "a", "gone"]);
+  assert.deepEqual(sortRecipes(list, "popular", stats).map((r) => r.id), ["c", "a", "b", "gone"]);
 });

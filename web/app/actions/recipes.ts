@@ -5,6 +5,7 @@ import { and, eq, isNull, or } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { favourites, planEntries, recipes } from "@/lib/db/schema";
 import { currentUserOrNull, requireUser, requireWriter } from "@/lib/server/session";
+import { noteShareActivity } from "@/lib/server/shares";
 import { isAdminEmail } from "@/lib/server/admin";
 import { z } from "zod";
 import type { FormResult } from "@/app/actions/account";
@@ -109,7 +110,7 @@ async function archiveRecipeImpl(recipeId: string, back: "admin" | "recipes") {
   redirect(back === "admin" ? "/admin" : "/recipes");
 }
 
-async function toggleFavouriteImpl(recipeId: string) {
+async function toggleFavouriteImpl(recipeId: string, shareToken?: string) {
   const viewer = await requireUser();
   z.string().uuid().parse(recipeId);
   const [existing] = await db.select().from(favourites).where(and(eq(favourites.userId, viewer.userId), eq(favourites.recipeId, recipeId)));
@@ -118,6 +119,8 @@ async function toggleFavouriteImpl(recipeId: string) {
     const [visible] = await db.select({ id: recipes.id }).from(recipes).where(and(eq(recipes.id, recipeId), isNull(recipes.hiddenAt), or(eq(recipes.private, false), eq(recipes.ownerFamilyId, viewer.familyId))));
     if (!visible) throw new UserError("That recipe isn’t available any more.");
     await db.insert(favourites).values({ userId: viewer.userId, recipeId });
+    // From someone's shared page: let them know. Never blocks the favourite itself.
+    if (shareToken && shareToken.length <= 100) await noteShareActivity(shareToken, viewer, "fav").catch(() => {});
   }
   revalidatePath("/", "layout");
 }

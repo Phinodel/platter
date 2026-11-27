@@ -17,8 +17,8 @@ export default function AboutPage() {
         <p className="mt-2 text-muted">Platter helps a household that cooks big on the weekend decide the week in about five minutes, then turns it into one tidy shopping list.</p>
       </header>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="grid gap-6 md:grid-rows-[auto_1fr]">
+      <div className="grid items-start gap-6 md:grid-cols-2">
+        <div className="grid gap-6">
       <section className={`${card} grid content-start gap-3`} aria-labelledby="how">
         <h2 id="how" className={h2}>How it works</h2>
         <ol className="grid list-decimal gap-2 pl-5">
@@ -38,7 +38,7 @@ export default function AboutPage() {
         <Link href="/recipes/new" className={`${btnPrimary} justify-self-start`}>Add a recipe</Link>
       </section>
         </div>
-        <div className="grid gap-6 md:grid-rows-[auto_1fr]">
+        <div className="grid gap-6">
       <section className={`${card} grid content-start gap-3`} aria-labelledby="ai">
         <h2 id="ai" className={h2}>Let an AI do the typing</h2>
         <p className="text-sm text-muted">Have a pile of recipes and no patience? Your AI assistant can add them for you, and it only ever acts as you, with a key you can switch off any time. It can read how your household eats (to plan sensibly) and draft a week’s menu when you ask, but it cannot touch your account or anyone else’s data.</p>

@@ -45,23 +45,27 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const week = weekStartFor(rawWeek, fam.weekStartDay);
   if (week !== rawWeek) redirect(`/plan/${week}`);
 
-  const [plan, members, cards] = await Promise.all([
+  // Everything that needs only the family goes out together; what needs the plan id follows in a second batch.
+  const [plan, members, cards, goal, profiles, sharedCount] = await Promise.all([
     getPlan(viewer.familyId, week),
     getMembers(viewer.familyId),
     loadRecipeCards({ familyId: viewer.familyId, userId: viewer.userId, countryCode: fam.countryCode, weekStart: week }),
+    weekGoal({ familyId: viewer.familyId, weekStart: week }, fam),
+    getFamilyProfiles(viewer.familyId),
+    viewer.guest ? 0 : contributionCount(viewer.userId),
   ]);
-  const entries = plan ? await getPlanEntries(plan.id) : [];
+  const [entries, approvers, comments] = plan
+    ? await Promise.all([getPlanEntries(plan.id), planApprovers(plan.id), listComments(plan.id)])
+    : [[], [], []] as [Awaited<ReturnType<typeof getPlanEntries>>, Awaited<ReturnType<typeof planApprovers>>, Awaited<ReturnType<typeof listComments>>];
   const covered = entries.reduce((n, e) => n + e.meals, 0);
   const state = planState(covered);
   const batch = entries.filter((e) => e.kind === "batch").reduce((n, e) => n + e.meals, 0);
   const fresh = entries.filter((e) => e.kind === "fresh").reduce((n, e) => n + e.meals, 0);
-  const remaining = (await weekGoal({ familyId: viewer.familyId, weekStart: week }, fam)) - covered;
+  const remaining = goal - covered;
   const absent = plan?.absentMemberIds ?? [];
   const extra = plan?.extraPeople ?? 0;
   const people = peopleCount(members, { absentMemberIds: absent, extraPeople: extra });
-  const familySize = (await getFamilyProfiles(viewer.familyId)).length;
-  const approvers = plan ? await planApprovers(plan.id) : [];
-  const comments = plan ? await listComments(plan.id) : [];
+  const familySize = profiles.length;
   const iApproved = approvers.some((a) => a.userId === viewer.userId);
   const shared = plan?.status === "shared";
   const shown = cards.filter((c) => matches(c, sp));
@@ -184,7 +188,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       week={week}
       empty={empty}
       dayLabels={Array.from({ length: 7 }, (_, d) => dayLabel(week, d))}
-      showVersions={!viewer.guest && (await contributionCount(viewer.userId)) >= VARIANTS_NEED}
+      showVersions={sharedCount >= VARIANTS_NEED}
       entries={entries}
       cards={shown.map(toPickerCard)}
       header={header}

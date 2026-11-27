@@ -20,7 +20,7 @@ export function AddButtons({ week, id, title, fish = false, full = false }: { we
 }
 
 // Every card has the same height: long titles and ingredient lists are clamped, extra tags are clipped.
-export function RecipeTile({ r, week, showVersions = false, full = false }: { r: PickerCard; week?: string; showVersions?: boolean; full?: boolean }) {
+export function RecipeTile({ r, week, showVersions = false, full = false, hearts }: { r: PickerCard; week?: string; showVersions?: boolean; full?: boolean; hearts?: number }) {
   const preview = r.ingredients.slice(0, 6).map((i) => i.name);
   const more = r.ingredients.length - preview.length;
   return (
@@ -29,6 +29,7 @@ export function RecipeTile({ r, week, showVersions = false, full = false }: { r:
         <Link href={`/recipes/${r.id}${week ? `?from=${encodeURIComponent(`/plan/${week}`)}` : ""}`} className="line-clamp-2 font-medium hover:underline">{r.title}</Link>
         <p className="line-clamp-2 text-sm text-muted">{r.linkOnly ? (r.note ?? `Saved link on ${r.linkHost}`) : `${preview.join(", ")}${more > 0 ? ` +${more}` : ""}`}</p>
         <div className="flex max-h-[3.4rem] flex-wrap items-center gap-1.5 overflow-hidden">
+          {!!hearts && <span className={`${chip} ${tint.pink}`}>♥ {hearts}</span>}
           {r.linkOnly && <span className={`${chip} ${tint.grey}`}>Saved link · {r.linkHost}</span>}
           {r.linkOnly && <span className={`${chip} ${tint.olive}`}>Private</span>}
           {r.fish && <span className={`${chip} ${tint.blue}`}>Cook on the day</span>}

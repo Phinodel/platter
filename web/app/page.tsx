@@ -29,8 +29,7 @@ export default async function Home() {
     db.select().from(favourites).where(eq(favourites.userId, viewer.userId)),
     getMembers(viewer.familyId),
   ]);
-  const entries = plan ? await getPlanEntries(plan.id) : [];
-  const approvers = plan ? await planApprovers(plan.id) : [];
+  const [entries, approvers] = plan ? await Promise.all([getPlanEntries(plan.id), planApprovers(plan.id)]) : [[], []] as [Awaited<ReturnType<typeof getPlanEntries>>, Awaited<ReturnType<typeof planApprovers>>];
   const favSet = new Set(favs.map((f) => f.recipeId));
   const covered = entries.reduce((n, e) => n + e.meals, 0);
   const batch = entries.filter((e) => e.kind === "batch").reduce((n, e) => n + e.meals, 0);
@@ -38,7 +37,7 @@ export default async function Home() {
   const people = plan ? peopleCount(members, plan) : 0;
 
   return (
-    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-3">
       <section className={`${card} grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 md:col-span-2 lg:col-span-1`} aria-labelledby="this-week">
         <div>
           <p className="text-sm text-muted">{weekLabel(week)}</p>
@@ -126,10 +125,10 @@ export default async function Home() {
         <div className="flex flex-wrap gap-2">
           {seasonal.length === 0 && <p className="text-sm text-muted">Nothing on our list this month.</p>}
           {seasonal.map((s) => (
-            <span key={s.name} className={`${chip} ${tint.sage}`}>
+            <span key={s.name} className={`${chip} ${s.leaving && !s.arrived ? "bg-t-warn" : tint.sage}`}>
               {s.name}
               {s.arrived && <span className="text-muted">· just arrived</span>}
-              {s.leaving && <span className="text-muted">· leaving soon</span>}
+              {s.leaving && <span>· leaving soon</span>}
             </span>
           ))}
         </div>
