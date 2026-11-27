@@ -30,9 +30,9 @@ export const findShare = async (token: string) => {
 // Everything the link shows: the recipes this person added, and their family's own versions of library recipes.
 export const sharedBy = async (s: { userId: string; familyId: string }) => {
   const [list, versions] = await Promise.all([
-    db.select({ id: recipes.id, title: recipes.title, type: recipes.type, cuisine: recipes.cuisine, prepMinutes: recipes.prepMinutes }).from(recipes)
+    db.select({ id: recipes.id, slug: recipes.slug, title: recipes.title, type: recipes.type, cuisine: recipes.cuisine, prepMinutes: recipes.prepMinutes }).from(recipes)
       .where(and(eq(recipes.createdBy, s.userId), open)).orderBy(asc(recipes.title)),
-    db.select({ id: recipes.id, title: recipes.title, note: recipeCustomisations.note }).from(recipeCustomisations)
+    db.select({ id: recipes.id, slug: recipes.slug, title: recipes.title, note: recipeCustomisations.note }).from(recipeCustomisations)
       .innerJoin(recipes, eq(recipes.id, recipeCustomisations.recipeId))
       .where(and(eq(recipeCustomisations.familyId, s.familyId), open)).orderBy(asc(recipes.title)),
   ]);

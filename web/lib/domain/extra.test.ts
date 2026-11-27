@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { pickSlug, recipeHref, slugFits, slugify } from "@/lib/domain/slug";
 import { sortRecipes } from "@/lib/domain/recipe-sort";
 import { addDays, isIsoDay, monthOf, weekStartFor } from "@/lib/domain/dates";
 import { isPublicHttpUrl, parseUrl } from "@/lib/domain/url-guard";
@@ -429,4 +430,18 @@ test("sortRecipes: newest first, popular by favourites then newest", () => {
   const list = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "gone" }];
   assert.deepEqual(sortRecipes(list, "new", stats).map((r) => r.id), ["b", "c", "a", "gone"]);
   assert.deepEqual(sortRecipes(list, "popular", stats).map((r) => r.id), ["c", "a", "b", "gone"]);
+});
+
+test("slugs: readable, safe, stable on edit", () => {
+  assert.equal(slugify("Crème brûlée & vanilla"), "creme-brulee-and-vanilla");
+  assert.equal(slugify("Grandma’s leek soup!!"), "grandmas-leek-soup");
+  assert.equal(slugify("New"), "new-recipe");
+  assert.equal(slugify("🍲"), "recipe");
+  assert.equal(slugify("0b9c4e1a-1111-4222-8333-444455556666"), "0b9c4e1a-1111-4222-8333-444455556666-recipe");
+  assert.ok(slugify("x".repeat(200)).length <= 60);
+  assert.equal(pickSlug("Leek soup", new Set(["leek-soup", "leek-soup-2"])), "leek-soup-3");
+  assert.equal(pickSlug("Leek soup", new Set()), "leek-soup");
+  assert.ok(slugFits("leek-soup-2", "Leek soup") && slugFits("leek-soup", "Leek Soup") && !slugFits("leek-soup", "Potato soup") && !slugFits("leek-soup-extra", "Leek soup"));
+  assert.equal(recipeHref({ id: "abc", slug: null }), "/recipes/abc");
+  assert.equal(recipeHref({ id: "abc", slug: "leek-soup" }), "/recipes/leek-soup");
 });

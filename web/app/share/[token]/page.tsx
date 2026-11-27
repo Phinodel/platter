@@ -1,3 +1,4 @@
+import { recipeHref } from "@/lib/domain/slug";
 import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
@@ -61,7 +62,7 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
         {recipes.length === 0 && <p className="p-3 text-muted">Nothing added yet.</p>}
         {recipes.map((r) => (
           <div key={r.id} className="flex items-center gap-2 rounded-2xl px-3 hover:bg-t-grey">
-            <Link href={`/recipes/${r.id}`} className="grid min-h-11 flex-1 content-center py-1">
+            <Link href={recipeHref(r)} className="grid min-h-11 flex-1 content-center py-1">
               <span className="font-medium">{r.title}</span>
               <span className="text-xs text-muted">{cap(r.type)} · {r.cuisine} · {r.prepMinutes} min</span>
             </Link>
@@ -74,7 +75,7 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
           <h2 className="px-3 pt-2 font-display text-xl font-semibold">Their “Our version” changes ({versions.length})</h2>
           {versions.map((v) => (
             <div key={v.id} className="flex flex-wrap items-center gap-2 rounded-2xl px-3 py-2 hover:bg-t-grey">
-              <Link href={`/recipes/${v.id}`} className="grid min-h-11 flex-1 content-center">
+              <Link href={recipeHref(v)} className="grid min-h-11 flex-1 content-center">
                 <span className="font-medium">{v.title}</span>
                 {v.note && <span className="text-xs text-muted">Note: {v.note}</span>}
               </Link>

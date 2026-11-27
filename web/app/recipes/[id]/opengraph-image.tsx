@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { and, eq, isNull } from "drizzle-orm";
-import { z } from "zod";
+import { resolveRecipe } from "@/lib/server/slug";
 import { db } from "@/lib/db";
 import { recipes } from "@/lib/db/schema";
 import { SITE_NAME } from "@/lib/site";
@@ -11,9 +11,9 @@ export const contentType = "image/png";
 
 // Share card for a recipe. Private saved links and removed recipes get the plain Platter card, so a title never leaks through a preview.
 export default async function RecipeImage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const ok = z.string().uuid().safeParse(id).success;
-  const [r] = ok ? await db.select({ title: recipes.title, type: recipes.type, cuisine: recipes.cuisine, prep: recipes.prepMinutes, servings: recipes.servings, batch: recipes.batchFriendly })
+  const { id: param } = await params;
+  const id = (await resolveRecipe(param))?.id;
+  const [r] = id ? await db.select({ title: recipes.title, type: recipes.type, cuisine: recipes.cuisine, prep: recipes.prepMinutes, servings: recipes.servings, batch: recipes.batchFriendly })
     .from(recipes).where(and(eq(recipes.id, id), eq(recipes.private, false), isNull(recipes.archivedAt), isNull(recipes.hiddenAt))) : [];
   const title = r?.title ?? SITE_NAME;
   const line = r ? `${r.type} · ${r.cuisine} · ${r.prep} min · serves ${r.servings}${r.batch ? " · batch-cook friendly" : ""}` : "Plan the week in five minutes";

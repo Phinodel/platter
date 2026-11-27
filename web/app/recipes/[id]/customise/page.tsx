@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { resolveRecipe } from "@/lib/server/slug";
 import { notFound } from "next/navigation";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
@@ -16,8 +16,10 @@ const num = (v: string | number | null | undefined): string => (v === null || v 
 export const metadata = { title: "Our version", robots: { index: false, follow: false } };
 
 export default async function CustomisePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  if (!z.string().uuid().safeParse(id).success) notFound();
+  const { id: param } = await params;
+  const ref = await resolveRecipe(param);
+  if (!ref) notFound();
+  const id = ref.id;
   const viewer = await requireUser();
   const [rec] = await db.select().from(recipes).where(eq(recipes.id, id));
   if (!rec || rec.archivedAt || rec.hiddenAt || rec.private) notFound();

@@ -28,6 +28,7 @@ export type IngredientLine = {
 
 export type RecipeCard = {
   id: string;
+  slug: string | null; // the readable address; null for saved links
   title: string;
   type: string;
   cuisine: string;
@@ -66,7 +67,7 @@ export type PickerCard = Omit<RecipeCard, "ingredients"> & { ingredients: { name
 export const toPickerCard = (c: RecipeCard): PickerCard => ({ ...c, ingredients: c.ingredients.map(({ name }) => ({ name })) });
 
 export type RecipeRow = {
-  id: string; title: string; type: string; cuisine: string; prepMinutes: number; servings: number;
+  id: string; slug?: string | null; title: string; type: string; cuisine: string; prepMinutes: number; servings: number;
   freezerFriendly: boolean; batchFriendly: boolean; fridgeDays: number | null; variantGroupId: string | null;
   createdBy: string;
   ownerFamilyId: string | null;
@@ -153,7 +154,7 @@ export const buildRecipeCards = (i: CardInputs): RecipeCard[] => {
     const group = r.variantGroupId ? (groupSize.get(r.variantGroupId) ?? 1) - 1 : 0;
 
     return {
-      id: r.id, title: r.title, type: r.type, cuisine: r.cuisine, prepMinutes: r.prepMinutes, servings: r.servings,
+      id: r.id, slug: r.slug ?? null, title: r.title, type: r.type, cuisine: r.cuisine, prepMinutes: r.prepMinutes, servings: r.servings,
       freezerFriendly: r.freezerFriendly, batchFriendly: r.batchFriendly, fridgeDays: r.fridgeDays,
       variantGroupId: r.variantGroupId, variantCount: group, mine: r.createdBy === i.viewerId,
       private: r.private, linkOnly: r.private && ingredients.length === 0 && !!r.sourceUrl, linkHost: r.private && r.sourceUrl ? linkLabel(r.sourceUrl) : null, note: r.private ? r.note : null,

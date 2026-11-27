@@ -88,6 +88,8 @@ export const recipes = pgTable("recipes", {
   ownerFamilyId: uuid("owner_family_id").references(() => families.id, { onDelete: "set null" }),
   variantGroupId: uuid("variant_group_id"),
   title: text("title").notNull(),
+  // The readable address (/recipes/leek-soup). Null for saved links, which keep their id so a private title never shows up in a URL.
+  slug: text("slug").unique(),
   servings: integer("servings").notNull(),
   prepMinutes: integer("prep_minutes").notNull(),
   type: recipeTypeEnum("type").notNull(),
@@ -114,6 +116,12 @@ export const recipes = pgTable("recipes", {
   index("recipes_title_trgm_idx").using("gin", sql`${t.title} gin_trgm_ops`),
   check("recipes_servings_chk", sql`${t.servings} between 1 and 100`),
 ]);
+
+// Addresses a recipe used to have, so shared links keep working after a rename.
+export const recipeSlugHistory = pgTable("recipe_slug_history", {
+  slug: text("slug").primaryKey(),
+  recipeId: uuid("recipe_id").notNull().references(() => recipes.id, { onDelete: "cascade" }),
+}, (t) => [index("recipe_slug_history_recipe_idx").on(t.recipeId)]);
 
 export const recipeIngredients = pgTable("recipe_ingredients", {
   recipeId: uuid("recipe_id").notNull().references(() => recipes.id, { onDelete: "cascade" }),

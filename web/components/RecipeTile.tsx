@@ -1,3 +1,4 @@
+import { recipeHref } from "@/lib/domain/slug";
 import Link from "next/link";
 import { Submit } from "@/components/Submit";
 import { Leaf, Snowflake } from "lucide-react";
@@ -26,7 +27,7 @@ export function RecipeTile({ r, week, showVersions = false, full = false, hearts
   return (
     <article className="flex h-[15rem] min-w-0 flex-col overflow-hidden rounded-[22px] border border-line bg-card shadow-[var(--shadow)]">
       <div className="grid min-w-0 flex-1 content-start gap-2 overflow-hidden p-4">
-        <Link href={`/recipes/${r.id}${week ? `?from=${encodeURIComponent(`/plan/${week}`)}` : ""}`} className="line-clamp-2 font-medium hover:underline">{r.title}</Link>
+        <Link href={`${recipeHref(r)}${week ? `?from=${encodeURIComponent(`/plan/${week}`)}` : ""}`} className="line-clamp-2 font-medium hover:underline">{r.title}</Link>
         <p className="line-clamp-2 text-sm text-muted">{r.linkOnly ? (r.note ?? `Saved link on ${r.linkHost}`) : `${preview.join(", ")}${more > 0 ? ` +${more}` : ""}`}</p>
         <div className="flex max-h-[3.4rem] flex-wrap items-center gap-1.5 overflow-hidden">
           {!!hearts && <span className={`${chip} ${tint.pink}`}>♥ {hearts}</span>}

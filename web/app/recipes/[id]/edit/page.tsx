@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { resolveRecipe } from "@/lib/server/slug";
 import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
@@ -15,8 +15,10 @@ import { ActionForm } from "@/components/ActionForm";
 export const metadata = { title: "Edit recipe", robots: { index: false, follow: false } };
 
 export default async function EditRecipePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  if (!z.string().uuid().safeParse(id).success) notFound();
+  const { id: param } = await params;
+  const ref = await resolveRecipe(param);
+  if (!ref) notFound();
+  const id = ref.id;
   const viewer = await requireUser();
   const [rec] = await db.select().from(recipes).where(eq(recipes.id, id));
   if (!rec || rec.archivedAt || rec.ownerFamilyId !== viewer.familyId) notFound();

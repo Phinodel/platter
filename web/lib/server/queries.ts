@@ -32,7 +32,7 @@ const LIBRARY_CACHE = { tags: [LIBRARY_TAG], revalidate: 3600 };
 
 const cachedRecipes = memo(
   () => db.select({
-    id: recipes.id, title: recipes.title, type: recipes.type, cuisine: recipes.cuisine, prepMinutes: recipes.prepMinutes,
+    id: recipes.id, slug: recipes.slug, title: recipes.title, type: recipes.type, cuisine: recipes.cuisine, prepMinutes: recipes.prepMinutes,
     servings: recipes.servings, freezerFriendly: recipes.freezerFriendly, batchFriendly: recipes.batchFriendly,
     fridgeDays: recipes.fridgeDays, variantGroupId: recipes.variantGroupId, createdBy: recipes.createdBy,
     ownerFamilyId: recipes.ownerFamilyId, private: recipes.private, sourceUrl: recipes.sourceUrl,

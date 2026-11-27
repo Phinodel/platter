@@ -1,3 +1,4 @@
+import { freeSlug, renameSlug } from "@/lib/server/slug";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -103,7 +104,7 @@ export const insertRecipe = (d: RecipeDraft, familyId: string, userId: string, v
     const siblingId = variantOfId ?? (await findDishSibling(d.title, new Set(rows.flatMap((r) => (r.ingredientId ? [r.ingredientId] : [])))));
     const groupId = siblingId ? await joinVariantGroup(tx, siblingId) : null;
     const [r] = await tx.insert(recipes)
-      .values({ ...recipeFields(d), ownerFamilyId: familyId, createdBy: userId, credit, variantGroupId: groupId })
+      .values({ ...recipeFields(d), slug: await freeSlug(tx, d.title), ownerFamilyId: familyId, createdBy: userId, credit, variantGroupId: groupId })
       .returning({ id: recipes.id });
     await writeBaseIngredients(tx, r.id, rows);
     return r.id;
@@ -113,6 +114,7 @@ export const updateRecipe = (recipeId: string, d: RecipeDraft, guard?: NewIngred
   db.transaction(async (tx) => {
     const rows = await resolveIngredients(tx, d.ingredients, true, guard);
     await tx.update(recipes).set(recipeFields(d)).where(eq(recipes.id, recipeId));
+    await renameSlug(tx, recipeId, d.title);
     await writeBaseIngredients(tx, recipeId, rows);
   });
 

@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { z } from "zod";
 import { JsonLd } from "@/components/JsonLd";
 import { isoDuration } from "@/lib/domain/json-ld";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { Submit } from "@/components/Submit";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { favourites, ingredients, profiles, recipeCustomisations, recipeIngredients, recipes } from "@/lib/db/schema";
@@ -19,6 +18,7 @@ import { todayParis, weekStartFor } from "@/lib/domain/dates";
 import { addToNextPlan, archiveRecipe } from "@/app/actions/recipes";
 import { FavouriteButton } from "@/components/FavouriteButton";
 import { BackToRecipes } from "@/components/BackToRecipes";
+import { resolveRecipe } from "@/lib/server/slug";
 import { ShareButton } from "@/components/CopyText";
 import { Lock } from "lucide-react";
 import { tracksSeason } from "@/lib/domain/cards";
@@ -32,20 +32,30 @@ const hostOf = (u: string) => { try { return new URL(u).hostname.replace(/^www\.
 const qty = (q: number | null, u: string | null) => (q === null ? "" : u && u !== "piece" ? `${q} ${u}` : `${q}`);
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const { id } = await params;
-  if (!z.string().uuid().safeParse(id).success) return { title: "Recipe", robots: { index: false } };
+  const { id: param } = await params;
+  const ref = await resolveRecipe(param);
+  if (!ref) return { title: "Recipe", robots: { index: false } };
+  const id = ref.id;
+  const path = `/recipes/${ref.slug ?? id}`;
   const [r] = await db.select({ title: recipes.title, type: recipes.type, cuisine: recipes.cuisine, prep: recipes.prepMinutes, servings: recipes.servings, private: recipes.private, gone: sql<boolean>`${recipes.archivedAt} is not null or ${recipes.hiddenAt} is not null` }).from(recipes).where(eq(recipes.id, id));
   // A private title (a saved link), a deleted or a hidden recipe never goes into a page title, a preview or a search result.
   if (!r || r.private || r.gone) return { title: "Recipe", robots: { index: false, follow: false } };
   const names = await db.select({ name: ingredients.name }).from(recipeIngredients).innerJoin(ingredients, eq(ingredients.id, recipeIngredients.ingredientId)).where(eq(recipeIngredients.recipeId, id)).orderBy(asc(recipeIngredients.position)).limit(8);
   const description = `${cap(r.type)} · ${r.cuisine} · ${r.prep} min · serves ${r.servings}. Made with ${names.map((n) => n.name).join(", ")}. Add it to your week on Platter.`;
-  return { title: r.title, description, alternates: { canonical: `/recipes/${id}` }, openGraph: { type: "article", title: `${r.title} · Platter`, description, url: `/recipes/${id}` }, twitter: { card: "summary_large_image", title: r.title, description } };
+  return { title: r.title, description, alternates: { canonical: path }, openGraph: { type: "article", title: `${r.title} · Platter`, description, url: path }, twitter: { card: "summary_large_image", title: r.title, description } };
 }
 
 export default async function RecipePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
-  const { id } = await params;
-  if (!z.string().uuid().safeParse(id).success) notFound();
+  const { id: param } = await params;
+  const ref = await resolveRecipe(param);
+  if (!ref) notFound();
+  const id = ref.id;
   const sp = await searchParams;
+  // The readable address is the one address: an id or an old name redirects there (keeping ?from=... and the rest).
+  if (ref.slug && param !== ref.slug) {
+    const qs = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString();
+    permanentRedirect(`/recipes/${ref.slug}${qs ? `?${qs}` : ""}`);
+  }
   const viewer = await requireViewer();
   const fam = await getFamily(viewer.familyId);
   const cards = await loadRecipeCards({ familyId: viewer.familyId, userId: viewer.userId, countryCode: fam.countryCode, weekStart: weekStartFor(todayParis(), fam.weekStartDay) });
@@ -106,7 +116,7 @@ export default async function RecipePage({ params, searchParams }: { params: Pro
     <article className="grid gap-6">
       {publicRecipe && (
         <JsonLd data={{
-          "@context": "https://schema.org", "@type": "Recipe", name: rec.title, url: `${SITE_URL}/recipes/${id}`,
+          "@context": "https://schema.org", "@type": "Recipe", name: rec.title, url: `${SITE_URL}/recipes/${ref.slug ?? id}`,
           recipeCategory: cap(rec.type), recipeCuisine: rec.cuisine, recipeYield: `${rec.servings} servings`, prepTime: isoDuration(rec.prepMinutes),
           recipeIngredient: base.map((b) => [qty(b.quantity === null ? null : Number(b.quantity), b.unit), b.name].filter(Boolean).join(" ")),
           recipeInstructions: rec.instructions.map((text) => ({ "@type": "HowToStep", text })),
@@ -131,7 +141,7 @@ export default async function RecipePage({ params, searchParams }: { params: Pro
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ShareButton path={`/recipes/${id}`} title={rec.title} />
+          <ShareButton path={`/recipes/${ref.slug ?? id}`} title={rec.title} />
           {!viewer.guest && <FavouriteButton recipeId={id} on={!!fav} className="border border-line bg-card" />}
           {isOwner && <Link href={`/recipes/${id}/edit`} className={btnOutline}>Edit</Link>}
           {isAdmin && !isOwner && (<ActionForm action={archiveRecipe.bind(null, id)}>

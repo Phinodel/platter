@@ -1,3 +1,4 @@
+import { recipeHref } from "@/lib/domain/slug";
 import type { MetadataRoute } from "next";
 import { cachedLibrary } from "@/lib/server/queries";
 import { SITE_URL } from "@/lib/site";
@@ -14,5 +15,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/privacy`, changeFrequency: "yearly", priority: 0.2 },
   ];
   const { rs } = await cachedLibrary();
-  return [...pages, ...rs.filter((r) => !r.private).slice(0, 49_000).map((r) => ({ url: `${SITE_URL}/recipes/${r.id}`, changeFrequency: "monthly" as const, priority: 0.6 }))];
+  return [...pages, ...rs.filter((r) => !r.private).slice(0, 49_000).map((r) => ({ url: `${SITE_URL}${recipeHref(r)}`, changeFrequency: "monthly" as const, priority: 0.6 }))];
 }
