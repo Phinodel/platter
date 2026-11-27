@@ -16,3 +16,22 @@ export function CopyText({ path, label, done = "Copied!" }: { path: string; labe
     </button>
   );
 }
+
+// Many chat assistants cannot open links, so this copies the whole guide text instead of just its address.
+export function CopyGuide({ label, done = "Guide copied" }: { label: string; done?: string }) {
+  const [state, setState] = useState<"idle" | "ok" | "fail">("idle");
+  return (
+    <button type="button" className={`${btnOutline} justify-self-start`} onClick={async () => {
+      try {
+        const r = await fetch("/skills.md");
+        if (!r.ok) throw new Error();
+        await navigator.clipboard.writeText(await r.text());
+        setState("ok");
+      } catch { setState("fail"); }
+      setTimeout(() => setState("idle"), 2400);
+    }}>
+      {state === "ok" ? <Check className="size-4 text-olive" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+      <span role="status">{state === "ok" ? done : state === "fail" ? "Could not copy, try again" : label}</span>
+    </button>
+  );
+}

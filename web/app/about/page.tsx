@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { CopyText } from "@/components/CopyText";
 import { btnPrimary, card, h2 } from "@/components/ui";
 import { MIN_INGREDIENTS, MIN_STEPS, PERKS } from "@/lib/domain/rewards";
 
@@ -43,13 +42,7 @@ export default function AboutPage() {
       <section className={`${card} grid content-start gap-3`} aria-labelledby="ai">
         <h2 id="ai" className={h2}>Let an AI do the typing</h2>
         <p className="text-sm text-muted">Have a pile of recipes and no patience? Your AI assistant can add them for you, and it only ever acts as you, with a key you can switch off any time. It can read how your household eats (to plan sensibly) and draft a week’s menu when you ask, but it cannot touch your account or anyone else’s data.</p>
-        <ol className="grid list-decimal gap-2 pl-5 text-sm">
-          <li>Open <Link href="/settings#ai" className="underline">Account settings</Link> and create an access token. Copy it (it only shows once).</li>
-          <li>Copy the guide below and paste it into your assistant’s chat.</li>
-          <li>Paste the token too, then say what to add: “Add these three recipes to my Platter.”</li>
-        </ol>
-        <CopyText path="/skills.md" label="Copy the AI guide address" done="Guide address copied" />
-        <p className="text-xs text-muted">The guide teaches your assistant the format and the manners: it will ask before bulk imports, rewrite methods in its own words and tell you about duplicates.</p>
+        <Link href="/settings#ai" className={`${btnPrimary} justify-self-start`}>Set up in Account settings</Link>
       </section>
       <section className={`${card} grid content-start gap-2 text-sm`} aria-labelledby="care">
         <h2 id="care" className={h2}>Good to know</h2>

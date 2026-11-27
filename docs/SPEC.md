@@ -21,7 +21,7 @@ Next.js (App Router) with React and TypeScript, Tailwind, Neon Postgres with Dri
 ## Accounts and family
 
 - New accounts confirm their email with a 6-digit code (valid 10 minutes). Signing in to an unconfirmed account sends a fresh one.
-- Account settings: display name, week start day (default Saturday, set for the whole family), light/dark/system, API tokens, a full data download, change password, delete account. Deleting removes the login, favourites, ratings, comments, tokens and saved links. A family left with no one is deleted. Shared recipes stay, without a name.
+- Account settings: display name, week start day (default Saturday, set for the whole family), light/dark/system, AI helper access (tokens plus setup steps and copy-the-guide buttons, all in one section), a full data download, change password, delete account. Deleting removes the login, favourites, ratings, comments, tokens and saved links. A family left with no one is deleted. Shared recipes stay, without a name.
 - **Invites:** a single-use code or link, valid for 3 days. Entering a code only files a join request; a member of that family has to accept it on the Family page. Joining moves the joiner's recipes, favourites and plan history into the family. Leaving creates a new family of one, and you can only leave a family of two or more.
 - **Any member can remove another member.** The removed person gets a family of their own.
 - **Guests** can plan without an account. A database row is only created on their first change, and a daily job removes guest data that was never saved or is 60+ days old. A guest's plan is claimed when they sign in, sign up or confirm their email in the same browser.

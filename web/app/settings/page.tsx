@@ -8,6 +8,7 @@ import { isAdminEmail } from "@/lib/server/admin";
 import { setTheme } from "@/app/actions/account";
 import { AccountForm } from "@/components/AccountForm";
 import { DeleteAccountForm, PasswordForm } from "@/components/SecurityForms";
+import { CopyGuide, CopyText } from "@/components/CopyText";
 import { TokenManager } from "@/components/TokenManager";
 import { listTokens } from "@/lib/server/api-auth";
 import { contributionCount } from "@/lib/server/rewards";
@@ -72,8 +73,18 @@ export default async function SettingsPage() {
       <section className={`${card} grid content-start gap-4`} aria-labelledby="ai">
         <h2 id="ai" className={h2}>AI helper access</h2>
         <p className="text-sm text-muted">
-          Let an assistant like Claude do the typing. It signs in with a token you create here, acts as you, and can add recipes and, when you ask, draft your weekly menu or update your household settings. It cannot touch your password, account or anyone else’s data. The <Link href="/about" className="underline">About page</Link> shows how to hook it up. Revoke a token whenever you like.
+          Let an assistant like Claude do the typing. It acts as you with a token you create here, and can add recipes and, when you ask, draft your weekly menu or update your household settings. It cannot touch your password, account or anyone else’s data. Revoke a token whenever you like.
         </p>
+        <ol className="grid list-decimal gap-2 pl-5 text-sm">
+          <li>Create a token below and copy it (it only shows once).</li>
+          <li>Copy the guide and paste it into your assistant’s chat.</li>
+          <li>Paste the token too, then say what to add: “Add these three recipes to my Platter.”</li>
+        </ol>
+        <div className="flex flex-wrap gap-2">
+          <CopyGuide label="Copy the AI guide" />
+          <CopyText path="/skills.md" label="Copy the guide address" done="Address copied" />
+        </div>
+        <p className="text-xs text-muted">The guide teaches your assistant the format and the manners: it asks before bulk imports, rewrites methods in its own words and tells you about duplicates. If your assistant cannot open links, paste the guide itself. It also needs internet access to reach Platter.</p>
         <TokenManager tokens={tokens} />
       </section>
       <div className="grid gap-6 md:grid-rows-[auto_1fr]">
