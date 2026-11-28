@@ -134,18 +134,9 @@ docs/               Specification and database notes
 
 The app deploys from `web/` to Vercel. Set the same environment variables as above and add the production address to the trusted domains in the Neon Auth settings. Vercel does not run migrations: apply them with `npm run migrate` from `db/` before deploying a change that needs one. A daily cron job (`web/vercel.json`) clears abandoned guest data.
 
-### CI and releases
+### CI
 
-`.github/workflows/ci.yml` runs on every pull request and every push to `main`: typecheck, lint and the unit tests (`web/`). A push to `main` then deploys to production **only if those pass**; a failing run never goes live. Pull requests and other branches still get Vercel preview deployments. Vercel's own automatic deploy of `main` is switched off in `web/vercel.json` (`git.deploymentEnabled`), so GitHub Actions is the only way production changes.
-
-One-time setup, in the GitHub repository under Settings, Secrets and variables, Actions:
-
-| Secret | Where to find it |
-|---|---|
-| `VERCEL_TOKEN` | Vercel, Account Settings, Tokens: create one |
-| `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` | `orgId` and `projectId` in `.vercel/project.json` after running `npx vercel link` in the repository root (or Vercel project Settings, General) |
-
-Also make the project's **Root Directory** `web` in Vercel (Settings, General). Until the secrets exist, the deploy job fails with a clear message and production stays as it is. The smoke test is not part of CI (it needs the starter data kept out of git); run it locally before changes to `lib/server/`. Migrations stay manual: run `npm run migrate` before merging a change that needs one.
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`: typecheck, lint and the unit tests (`web/`). Vercel deploys on its own as before; CI only reports pass or fail. The smoke test is not part of CI (it needs a database); run it locally before changes to `lib/server/`. Migrations stay manual: run `npm run migrate` before merging a change that needs one.
 
 
 ## Data

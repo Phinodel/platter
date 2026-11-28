@@ -1,4 +1,4 @@
-name: CI and deploy
+name: CI
 
 on:
   pull_request:
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same branch replaces a run that has not finished (never a deploy that has started: see the deploy job).
+# A newer push to the same branch replaces a run that has not finished.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -31,32 +31,3 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm run lint
       - run: npm test
-
-  # Production goes live only from main, and only after the tests passed. Pull requests and other branches
-  # still get Vercel preview deployments from its Git integration (see web/vercel.json).
-  deploy:
-    needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    concurrency:
-      group: deploy-production
-      cancel-in-progress: false
-    env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Check the Vercel secrets exist
-        run: |
-          for v in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
-            if [ -z "${!v}" ]; then echo "::error::Missing GitHub secret $v (see README, Deployment)"; exit 1; fi
-          done
-      # Run from the repository root: the project's Root Directory setting (web) tells the CLI where the app is.
-      - run: npx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
-      - run: npx vercel@latest build --prod --token="$VERCEL_TOKEN"
-      - run: npx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
