@@ -473,3 +473,24 @@ test("groupByPerson lists each person once with their ingredients", () => {
   );
   assert.deepEqual(groupByPerson([]), []);
 });
+
+test("shopQuantity rounds whole things up and keeps weights", async () => {
+  const { shopQuantity } = await import("@/lib/domain/units");
+  assert.equal(shopQuantity(1.3, "bunch"), "2 bunches");
+  assert.equal(shopQuantity(2.0000001, "clove"), "2 cloves");
+  assert.equal(shopQuantity(0.4, "piece"), "1 pc");
+  assert.equal(shopQuantity(1.37, "kg"), "1.4 kg");
+  assert.equal(shopQuantity(237, "g"), "250 g");
+  assert.equal(shopQuantity(42, "ml"), "45 ml");
+  assert.equal(shopQuantity(1.5, "tsp"), "1.5 tsp");
+  assert.equal(shopQuantity(null, "kg"), "");
+});
+
+test("canonicalIngredient folds duplicate spellings", async () => {
+  const { canonicalIngredient } = await import("@/lib/domain/ingredient-line");
+  assert.deepEqual(canonicalIngredient({ name: "Garlic cloves", quantity: 3, unit: "piece" }), { name: "garlic", quantity: 3, unit: "clove" });
+  assert.deepEqual(canonicalIngredient({ name: "cm ginger", quantity: 2, unit: "piece" }), { name: "ginger", quantity: 10, unit: "g" });
+  assert.deepEqual(canonicalIngredient({ name: "tbsp dill", quantity: 1, unit: "piece" }), { name: "dill", quantity: 1, unit: "tbsp" });
+  assert.deepEqual(canonicalIngredient({ name: "leek", quantity: 1, unit: "piece" }), { name: "leek", quantity: 1, unit: "piece" });
+  assert.equal(parseLine("2 garlic cloves")?.name, "garlic");
+});

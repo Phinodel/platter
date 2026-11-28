@@ -15,7 +15,7 @@ Next.js (App Router) with React and TypeScript, Tailwind, Neon Postgres with Dri
 - **Family:** the group that shares plans, favourites and recipes. Everyone belongs to exactly one, created at sign-up, so there is never a "no family" case.
 - **Household member:** a person who eats. No account needed (children, say). The number of members is the family's usual head count.
 - **Recipe:** title, ingredients with quantities, steps, type, cuisine, servings, prep time and batch info. One shared library for everyone.
-- **Ingredient:** a canonical item ("leek") with a shopping category and allergen flags. Seasons hang off ingredients.
+- **Ingredient:** a canonical item ("leek") with a shopping category and allergen flags. Seasons hang off ingredients. One name per thing: "garlic clove" is saved as garlic counted in cloves, "cm ginger" as ginger by weight (about 5 g a cm), "tbsp dill" as dill by the spoon, so leaving out garlic leaves out all of it.
 - **Meal plan:** one per family per week. Each dish is **batch** (cooked once, eaten several times) or **fresh** (quick weekday meal).
 
 ## Accounts and family
@@ -92,6 +92,8 @@ score =  3 × family members who favourited it
 - **Ratings:** a thumbs-up or down per meal once the week is over.
 
 ## Shopping list
+
+Things bought whole (pieces, cloves, bunches, cans, packs) are rounded up on the list ("2 bunches", never "1.3"); weights and volumes round up to a size the shop sells (237 g shows as 250 g, 1.37 kg as 1.4 kg); spoons keep their decimals.
 
 - Built from the plan: quantities summed per ingredient and unit, scaled by portions. Regenerating after plan edits keeps ticks and manual items.
 - **Diet-aware split:** when an ingredient clashes with a member's diet and a substitute is known, the quantity is split by headcount. With one gluten-free member in four, 400 g pasta becomes 300 g pasta and 100 g gluten-free pasta. With no known substitute, the full quantity stays.

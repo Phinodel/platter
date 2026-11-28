@@ -115,7 +115,7 @@ export default async function FamilyPage() {
           <section className={`order-3 md:order-none ${card} grid gap-4`} aria-labelledby="kitchen">
             <Title id="kitchen" icon={CookingPot} tone={tint.sage}>Your kitchen</Title>
             <p className="text-sm text-muted">Used to order your batch-cooking session so nothing needs the oven twice or more burners than you have.</p>
-            <ActionForm action={saveKitchen} className="grid gap-3">
+            <ActionForm key={`${fam.burners}-${fam.maxParallel}-${fam.batchDay}-${fam.kitchenExtras.join()}`} action={saveKitchen} className="grid gap-3">
               <input type="hidden" name="start" value={hhmm(fam.batchStartMinutes)} />
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className={label}>Burners on the hob
@@ -199,25 +199,25 @@ export default async function FamilyPage() {
         <div className="contents md:grid md:gap-6">
           <section className={`order-2 md:order-none ${card} grid gap-4`} aria-labelledby="fam-settings">
             <Title id="fam-settings" icon={SlidersHorizontal} tone={tint.blue}>Family settings</Title>
-            <form action={saveFamilyCountry} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+            <form key={fam.countryCode} action={saveFamilyCountry} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
               <label className={label}>Country (decides what’s in season)
                 <select name="country" defaultValue={fam.countryCode} className={input}><option value="FR">France</option><option value="BE">Belgium</option><option value="GB">United Kingdom</option></select>
               </label>
               <Submit className={btnOutline}>Save country</Submit>
             </form>
-            <form action={saveWeekStart} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+            <form key={fam.weekStartDay} action={saveWeekStart} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
               <label className={label}>Week starts on
                 <select name="weekStartDay" defaultValue={String(fam.weekStartDay)} className={input}>{["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((d, i) => <option key={d} value={i}>{d}</option>)}</select>
               </label>
               <Submit className={btnOutline}>Save week start</Submit>
             </form>
-            <ActionForm action={setWeeklyTarget} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+            <ActionForm key={fam.weeklyMealTarget ?? "none"} action={setWeeklyTarget} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
               <label className={label}>Weekly meal goal (optional, never a rule)
                 <input name="target" type="number" min={1} max={100} defaultValue={fam.weeklyMealTarget ?? ""} placeholder="None" className={input} />
               </label>
               <Submit className={btnOutline}>Save target</Submit>
             </ActionForm>
-            <form action={setFishRule} className="grid gap-3 border-t border-line pt-4 sm:grid-cols-[1fr_auto] sm:items-center">
+            <form key={String(fam.fishOnTheDay)} action={setFishRule} className="grid gap-3 border-t border-line pt-4 sm:grid-cols-[1fr_auto] sm:items-center">
               <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="fish" defaultChecked={fam.fishOnTheDay} className="mt-0.5 size-5 shrink-0 accent-[var(--olive)]" /><span><span className="font-medium">Cook fish on the day</span><span className="block text-muted">Fish and shellfish are never batch-cooked: they go to fresh meals. Switch it off if you do batch fish.</span></span></label>
               <Submit className={btnOutline}>Save</Submit>
             </form>

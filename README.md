@@ -86,6 +86,7 @@ In `db/`:
 | `npm run seed` | Reference data: produce seasons, pantry items, substitutes |
 | `npm run seed:recipes` | Starter recipes (safe to re-run) |
 | `npm run backfill-slugs` | Readable addresses for recipes that have none (run once after the slug migration, safe to repeat) |
+| `npm run merge-ingredients` | Folds spelling variants ("garlic clove", "cm ginger") into the real ingredient; dry run unless given `--apply` |
 | `npm run reset` | Wipe, migrate and reseed the database in `.env.local` |
 | `npm run smoke` | Integration test against a local Postgres |
 | `npm run flag-allergens`, `npm run clean-guests`, `npm run seed-protein` | Maintenance scripts, dry runs unless given `--apply` |

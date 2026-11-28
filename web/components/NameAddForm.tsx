@@ -15,6 +15,7 @@ export function NameAddForm({ action, placeholder, label, button, suggestions }:
   const [state, run, pending] = useActionState<FormResult, FormData>(action, undefined);
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
   const box = useId();
   const ref = useRef<HTMLDivElement>(null);
   const q = text.trim().toLowerCase();
@@ -26,14 +27,23 @@ export function NameAddForm({ action, placeholder, label, button, suggestions }:
     <form action={async (fd) => { run(fd); setText(""); setOpen(false); }} className="grid gap-2">
       <div className="flex gap-2">
         <div ref={ref} className="relative flex-1" onBlur={(e) => { if (!ref.current?.contains(e.relatedTarget)) setOpen(false); }}>
-          <input name="name" type="search" value={text} onChange={(e) => { setText(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
-            onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
+          <input name="name" type="search" value={text} onChange={(e) => { setText(e.target.value); setOpen(true); setActive(-1); }} onFocus={() => setOpen(true)}
+            onKeyDown={(e) => {
+              const shown = open && matches.length > 0;
+              if (e.key === "Escape") setOpen(false);
+              else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault();
+                if (!shown) { setOpen(true); return; }
+                setActive((a) => (e.key === "ArrowDown" ? (a + 1) % matches.length : (a <= 0 ? matches.length : a) - 1));
+              } else if (e.key === "Enter" && shown && active >= 0) { e.preventDefault(); setText(matches[active]); setOpen(false); setActive(-1); }
+            }}
+            aria-activedescendant={open && active >= 0 ? `${box}-${active}` : undefined}
             required maxLength={120} placeholder={placeholder} aria-label={label} autoComplete="off" role="combobox" aria-expanded={open && matches.length > 0} aria-controls={box} className={input} />
           {open && matches.length > 0 && (
             <ul id={box} role="listbox" className="absolute inset-x-0 top-full z-20 mt-1 grid max-h-64 overflow-auto rounded-xl border border-line bg-card p-1 shadow-[var(--shadow)]">
-              {matches.map((n) => (
-                <li key={n} role="option" aria-selected={false}>
-                  <button type="button" className="min-h-10 w-full rounded-lg px-3 text-left text-sm hover:bg-t-grey" onClick={() => { setText(n); setOpen(false); }}>{n}</button>
+              {matches.map((n, i) => (
+                <li key={n} id={`${box}-${i}`} role="option" aria-selected={i === active}>
+                  <button type="button" tabIndex={-1} className={`min-h-10 w-full rounded-lg px-3 text-left text-sm hover:bg-t-grey ${i === active ? "bg-t-grey" : ""}`} onClick={() => { setText(n); setOpen(false); }}>{n}</button>
                 </li>
               ))}
             </ul>

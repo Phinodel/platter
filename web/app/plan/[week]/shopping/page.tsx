@@ -9,13 +9,9 @@ import { aggregateShopping } from "@/lib/domain/shopping";
 import { isIsoDay, weekLabel, weekStartFor } from "@/lib/domain/dates";
 import { groupByPerson, shoppingInputs } from "@/lib/domain/shopping";
 import { INGREDIENT_CATEGORIES } from "@/lib/domain/lists";
+import { shopQuantity } from "@/lib/domain/units";
 import { ShoppingList, type ManualRow, type ShopRow } from "@/components/ShoppingList";
 import { btnPrimary, card } from "@/components/ui";
-
-function qty(q: number | null, unit: string | null) {
-  if (q === null) return "";
-  return unit && unit !== "piece" ? `${q} ${unit}` : `${q}`;
-}
 
 export const metadata = { title: "Shopping list", robots: { index: false, follow: false } };
 
@@ -57,7 +53,7 @@ export default async function ShoppingPage({ params }: { params: Promise<{ week:
   const manual = items.filter((i) => i.isManual);
   const people = peopleCount(members, plan);
   const rows: ShopRow[] = lines.map((l) => ({
-    key: l.key, ingredientId: l.ingredientId, baseUnit: l.baseUnit, name: l.name, qty: qty(l.quantity, l.unit), forNames: l.forNames, tag: l.tag,
+    key: l.key, ingredientId: l.ingredientId, baseUnit: l.baseUnit, name: l.name, qty: shopQuantity(l.quantity, l.unit), forNames: l.forNames, tag: l.tag,
     checked: checked.has(l.key), pantry: pantrySet.has(l.ingredientId), category: l.category,
   }));
   const manualRows: ManualRow[] = manual.map((m) => ({ id: m.id, label: m.label ?? "", category: m.category ?? "other", checked: m.checked, routine: !!m.routineItemId }));

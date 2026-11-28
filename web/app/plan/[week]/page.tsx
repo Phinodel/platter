@@ -90,7 +90,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         <h1 id="the-plan" className="font-display text-2xl font-semibold">The menu</h1>
       </div>
       <Popover summary={`${people} ${people === 1 ? "person" : "people"}`} summaryClassName={btnOutline} panelClassName="absolute right-0 z-20 mt-2 w-72 rounded-2xl border border-line bg-card p-4 shadow-[var(--shadow)]">
-        <ActionForm action={saveOptions.bind(null, week)} className="grid gap-3">
+        <ActionForm key={`${absent.join()}-${extra}`} action={saveOptions.bind(null, week)} className="grid gap-3">
           <p className="text-sm font-medium">Who’s at the table this week?</p>
           {members.length === 0 && <p className="text-sm text-muted">Add your household on the Family page.</p>}
           {members.map((m) => (

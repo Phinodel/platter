@@ -14,7 +14,8 @@
     "seed-protein": "tsx --tsconfig tsconfig.json --conditions react-server scripts/seed-protein.ts",
     "verify": "tsx --tsconfig tsconfig.json --conditions react-server scripts/verify.ts",
     "reset:wipe": "tsx --tsconfig tsconfig.json --conditions react-server scripts/reset.ts",
-    "reset": "npm run reset:wipe -- --yes && npm run migrate && npm run seed && npm run seed:recipes && npm run verify"
+    "reset": "npm run reset:wipe -- --yes && npm run migrate && npm run seed && npm run seed:recipes && npm run verify",
+    "merge-ingredients": "tsx --tsconfig tsconfig.json --conditions react-server scripts/merge-ingredients.ts"
   },
   "dependencies": {
     "dotenv": "^18.0.10",

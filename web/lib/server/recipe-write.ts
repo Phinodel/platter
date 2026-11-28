@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { customisationIngredients, ingredients, recipeCustomisations, recipeIngredients, recipes } from "@/lib/db/schema";
 import type { IngredientRow, RecipeDraft } from "@/lib/domain/recipe-draft";
 import { DUP_OVERLAP_MIN, DUP_TITLE_MIN, ingredientOverlap, matchCandidates, sharedDishWord, type Match } from "@/lib/domain/duplicates";
-import { nameCandidates, normaliseName } from "@/lib/domain/ingredient-line";
+import { canonicalIngredient, nameCandidates, normaliseName } from "@/lib/domain/ingredient-line";
 import { diffToOverrides, withRemovals } from "@/lib/domain/customisation";
 import { inferContains } from "@/lib/domain/allergens";
 import { inferProtein } from "@/lib/domain/protein";
@@ -35,7 +35,8 @@ const lookupIds = async (ex: Executor, names: string[]): Promise<Map<string, str
 const idFor = (ids: ReadonlyMap<string, string>, name: string): string | null =>
   nameCandidates(name).map((c) => ids.get(c)).find((id) => id !== undefined) ?? null;
 
-export const resolveIngredients = async (ex: Executor, rows: IngredientRow[], create: boolean, guard?: NewIngredientGuard) => {
+export const resolveIngredients = async (ex: Executor, input: IngredientRow[], create: boolean, guard?: NewIngredientGuard) => {
+  const rows = input.map(canonicalIngredient);
   const known = await lookupIds(ex, rows.map((r) => r.name));
   if (create) {
     const missing = uniqueBy(rows.filter((r) => idFor(known, r.name) === null), (r) => normaliseName(r.name));

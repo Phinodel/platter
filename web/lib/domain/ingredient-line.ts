@@ -67,7 +67,7 @@ export const parseLine = (text: string): ParsedLine | null => {
   const afterUnit = unitWord ? dropLeading(afterQty.slice(1), "of") : afterQty;
   const unit = quantity === null ? null : (unitWord ?? "piece");
   words = afterUnit;
-  return { quantity, unit, name: words.join(" ") || main, note };
+  return { ...canonicalIngredient({ quantity, unit, name: words.join(" ") || main }), note };
 };
 
 export const normaliseName = (name: string): string => name.trim().toLowerCase().replace(/\s+/g, " ");
@@ -75,4 +75,16 @@ export const normaliseName = (name: string): string => name.trim().toLowerCase()
 export const nameCandidates = (name: string): string[] => {
   const n = normaliseName(name);
   return [...new Set([n, n.replace(/es$/, ""), n.replace(/s$/, "")])];
+};
+
+// One ingredient, one name: "garlic clove" is garlic counted in cloves, "cm ginger" is ginger (about 5 g a cm) and
+// "tbsp dill" is dill by the spoon. Without this the same thing lands on the shopping list twice and "leave out garlic" misses half of it.
+export const canonicalIngredient = <T extends { name: string; quantity: number | null; unit: Unit | null }>(r: T): T => {
+  const name = normaliseName(r.name);
+  const counted = !r.unit || r.unit === "piece";
+  let m;
+  if (counted && (m = /^(garlic) cloves?$/.exec(name))) return { ...r, name: m[1], unit: "clove" };
+  if (counted && (m = /^(tsp|tbsp) (.+)$/.exec(name))) return { ...r, name: m[2], unit: m[1] as Unit };
+  if ((m = /^cm (.+)$/.exec(name))) return { ...r, name: m[1], quantity: r.quantity === null ? null : r.quantity * 5, unit: r.quantity === null ? r.unit : "g" };
+  return r;
 };
